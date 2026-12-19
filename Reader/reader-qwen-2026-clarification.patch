@@ -1,0 +1,254 @@
+--- a/src/components/transcript/ReaderTranscriptChat.tsx
++++ b/src/components/transcript/ReaderTranscriptChat.tsx
+@@ -1,6 +1,7 @@
+ /// <reference types="vite/client" />
+ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+ import { revealTranscriptMedia } from '@/lib/revealTranscriptMedia';
++import { advanceReaderClarification, type ReferralClarification } from '@/lib/readerClarification';
+ import {
+   makeTranscriptReader, recordingReaderPostId, validateRecordingAnswer, type ReaderSentence, type ReaderSearchResult,
+ } from '@/lib/transcriptReader';
+@@ -14,7 +15,12 @@
+   resolveMedia: () => HTMLMediaElement | null;
+ }
+ type QwenReply = 'pending' | 'unavailable' | NonNullable<ReturnType<typeof validateRecordingAnswer>>;
+-interface Turn { question: string; answer: ReaderSearchResult | null; qwen?: QwenReply }
++interface Turn {
++  question: string;
++  answer: ReaderSearchResult | null;
++  qwen?: QwenReply;
++  clarification?: string;
++}
+ interface SeekState { kind: 'pending' | 'confirmed' | 'unavailable'; before?: number; after?: number; target?: number }
+ const timestamp = (seconds: number) => {
+   const whole = Math.floor(seconds);
+@@ -35,6 +41,7 @@
+   const modelPostId = RECORDING_BUILD ? recordingReaderPostId(publicSource) : undefined;
+   const [modelBusy, setModelBusy] = useState(false);
+   const modelRequest = useRef<AbortController | null>(null);
++  const clarification = useRef<ReferralClarification | null>(null);
+   const cancelSeek = useRef<(() => void) | null>(null);
+   const log = useRef<HTMLDivElement | null>(null);
+   const read = useMemo(() => makeTranscriptReader(sentences), [sentences]);
+@@ -82,13 +89,26 @@
+     event.preventDefault();
+     const q = question.trim();
+     if (!q || q.length > 400 || (RECORDING_BUILD && modelRequest.current)) return;
+-    const answer = read(q, previous && latest.get(previous.id));
++    const action = RECORDING_BUILD && modelPostId ? advanceReaderClarification(q, clarification.current) : null;
++    if (action?.kind === 'prompt') {
++      clarification.current = action.pending;
++      setTurns((old) => [...old.slice(-11), { question: q, answer: null, clarification: action.text }]);
++      setPrevious(undefined);
++      setQuestion('');
++      return;
++    }
++    if (RECORDING_BUILD) clarification.current = null;
++    const query = action?.query ?? q;
++    const answer = read(query, action?.kind === 'resolved' ? undefined : previous && latest.get(previous.id));
+     const sourceIds = answer?.evidence.map((row) => row.id) ?? [];
+-    const grounded = RECORDING_BUILD && modelPostId && sourceIds.length > 0;
++    // The existing loopback approval covers the candidate question only.
++    // The employee's clarification still resolves to the real local reader.
++    const grounded = RECORDING_BUILD && modelPostId && sourceIds.length > 0 &&
++      !(action?.kind === 'resolved' && action.role === 'employee');
+     setTurns((old) => [...old.slice(-11), { question: q, answer, ...(grounded ? { qwen: 'pending' as const } : {}) }]);
+     if (answer?.evidence[0]) setPrevious(answer.evidence[0]);
+     setQuestion('');
+-    if (grounded) askQwen(q, sourceIds);
++    if (grounded) askQwen(query, sourceIds);
+   }
+ 
+   function seekTo(original: ReaderSentence) {
+@@ -142,9 +162,14 @@
+               ? qwen.citations.map((id) => turn.answer?.evidence.find((row) => row.id === id)).filter((row) => row !== undefined)
+               : turn.answer?.evidence;
+             const quote = qwen ? evidence?.map((row) => row.text).join(' ') : turn.answer?.quote;
+-            return <div key={i} className="rounded-lg bg-white p-2.5 text-sm dark:bg-gray-900">
++            const clarificationText = RECORDING_BUILD ? turn.clarification : undefined;
++            return <div key={i} data-reader-turn={RECORDING_BUILD ? (clarificationText ? 'clarification' : turn.answer ? 'answer' : 'refusal') : undefined}
++              className="rounded-lg bg-white p-2.5 text-sm dark:bg-gray-900">
+             <p className="font-semibold text-gray-900 dark:text-gray-100">{turn.question}</p>
+-            {!turn.answer ? <p className="mt-1 text-gray-700 dark:text-gray-200">В этой расшифровке не нашёл подтверждения.</p> : <>
++            {clarificationText ? <p data-reader-clarification className="mt-1 text-gray-700 dark:text-gray-200">{clarificationText}</p>
++            : !turn.answer ? <p data-reader-no-evidence={RECORDING_BUILD ? true : undefined} className="mt-1 text-gray-700 dark:text-gray-200">
++                В этой расшифровке не нашёл подтверждения.
++              </p> : <>
+               {turn.answer.followUp && <p className="mt-1 text-xs text-gray-500 dark:text-gray-300">Уточнение по той же записи</p>}
+               {RECORDING_BUILD && qwen && <div data-reader-qwen="verified" className="my-2">
+                 <p className="text-xs font-semibold text-accent-700 dark:text-accent-200">Qwen</p>
+--- a/src/components/transcript/ReaderTranscriptRecording.test.tsx
++++ b/src/components/transcript/ReaderTranscriptRecording.test.tsx
+@@ -16,10 +16,10 @@
+   beforeEach(() => vi.stubEnv('VITE_READER_RECORDING_FLOW', '1'));
+   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+ 
+-  async function openChat() {
++  async function openChat(rows = sentences) {
+     const { default: ReaderTranscriptChat } = await import('./ReaderTranscriptChat');
+     const page = render(<ReaderTranscriptChat publicSource="https://boosty.to/m0rtymerr/posts/9bd7e224-6558-474b-affa-59635b3ee1bf"
+-      sentences={sentences} onSeek={() => {}} resolveMedia={() => null} />);
++      sentences={rows} onSeek={() => {}} resolveMedia={() => null} />);
+     fireEvent.click(screen.getByRole('button', { name: 'Спросить по записи' }));
+     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+     return page;
+@@ -71,4 +71,69 @@
+     expect(container.querySelector('[data-reader-citation=sample-source]')).toBeInTheDocument();
+     expect(model).toHaveBeenCalledTimes(1);
+   });
++
++  const referralRows: ReaderSentence[] = [
++    { id: 'candidate-example', segmentIndex: 0, start: 30, end: 34,
++      text: 'Реферальный найм помогает соискателю получить рекомендацию и пройти первичный отбор.', approximate: false },
++    { id: 'employee-example', segmentIndex: 1, start: 50, end: 54,
++      text: 'При реферальном найме сотрудник рекомендует кандидата, а выплата зависит от условий компании.', approximate: true },
++  ];
++
++  function submit(text: string) {
++    fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
++    fireEvent.click(screen.getByRole('button', { name: 'Спросить' }));
++  }
++
++  it('asks first, uses the typed role to find real local evidence, preserves user text, and separately refuses absent evidence', async () => {
++    const model = vi.fn().mockResolvedValue(new Response(JSON.stringify({
++      kind: 'verified', answer: 'Рекомендация помогает пройти первичный отбор.', citations: ['candidate-example'],
++      model: 'Qwen/Qwen4-35B-A3B-FP8', finish_reason: 'stop',
++    })));
++    vi.stubGlobal('fetch', model);
++    const { container } = await openChat(referralRows);
++    submit('Что значит реферальный найм?');
++    expect(screen.getByText('Для соискателя или для сотрудника, который рекомендует кандидата?')).toBeInTheDocument();
++    expect(container.querySelector('[data-reader-turn=clarification]')).toBeInTheDocument();
++    expect(model).not.toHaveBeenCalled();
++    submit('Для соискателя');
++    await screen.findByText('Рекомендация помогает пройти первичный отбор.');
++    expect(screen.getByText('Для соискателя')).toBeInTheDocument();
++    expect(model).toHaveBeenCalledTimes(1);
++    expect(JSON.parse(String((model.mock.calls[0]![1] as RequestInit).body))).toEqual({
++      postId: 133826, question: 'Что значит реферальный найм для соискателя?', sourceIds: ['candidate-example'],
++    });
++    expect(container.querySelector('[data-reader-citation=candidate-example]')).toHaveAttribute('data-reader-seconds', '30');
++    submit('Какой НДФЛ удержат с этого бонуса?');
++    expect(container.querySelector('[data-reader-turn=refusal] [data-reader-no-evidence]')).toBeInTheDocument();
++    expect(container.querySelector('[data-reader-qwen=verified]')).toBeInTheDocument();
++    expect(model).toHaveBeenCalledTimes(1);
++  });
++
++  it('reprompts on ambiguity and resolves the employee role locally without another model scope', async () => {
++    const model = vi.fn();
++    vi.stubGlobal('fetch', model);
++    const { container } = await openChat(referralRows);
++    submit('Что значит реферальный найм?');
++    submit('Да');
++    expect(container.querySelectorAll('[data-reader-clarification]')).toHaveLength(2);
++    submit('Для сотрудника');
++    expect(container.querySelector('[data-reader-citation=employee-example]')).toBeInTheDocument();
++    expect(model).not.toHaveBeenCalled();
++  });
++
++  it('clears pending state on cancellation and on chat remount', async () => {
++    const model = vi.fn();
++    vi.stubGlobal('fetch', model);
++    const first = await openChat(referralRows);
++    submit('Что значит реферальный найм?');
++    submit('Отмена');
++    expect(screen.getByText('Хорошо. Задайте новый вопрос по записи.')).toBeInTheDocument();
++    submit('Для соискателя');
++    expect(model).not.toHaveBeenCalled();
++    submit('Что значит реферальный найм?');
++    first.unmount();
++    await openChat(referralRows);
++    submit('Для соискателя');
++    expect(model).not.toHaveBeenCalled();
++  });
+ });
+--- /dev/null
++++ b/src/lib/readerClarification.ts
+@@ -0,0 +1,50 @@
++export interface ReferralClarification {
++  initialQuestion: string;
++}
++
++const ROLE_PROMPT = 'Для соискателя или для сотрудника, который рекомендует кандидата?';
++const RESET_PROMPT = 'Хорошо. Задайте новый вопрос по записи.';
++
++type ClarificationResult =
++  | { kind: 'prompt'; text: string; pending: ReferralClarification | null }
++  | { kind: 'resolved'; query: string; role: 'candidate' | 'employee' }
++  | { kind: 'ordinary'; query: string };
++
++function normalized(text: string): string {
++  return text.normalize('NFKC').toLowerCase().replace(/ё/gu, 'е')
++    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
++}
++
++function roleOfReply(text: string): 'candidate' | 'employee' | null {
++  if (/^(?:а )?(?:именно )?(?:для |как )?(?:соискател[яью]|кандидат[ау]?)$/u.test(text)) return 'candidate';
++  if (/^(?:а )?(?:именно )?(?:для |как )?(?:сотрудник[ау]?|рекомендател[яью])(?: котор(?:ый|ому) рекомендует (?:кандидата|человека))?$/u.test(text)) {
++    return 'employee';
++  }
++  return null;
++}
++
++export function advanceReaderClarification(
++  question: string, pending: ReferralClarification | null,
++): ClarificationResult {
++  const key = normalized(question);
++  if (pending) {
++    if (/^(?:отмена|отменить|сначала|новый вопрос)$/u.test(key)) {
++      return { kind: 'prompt', text: RESET_PROMPT, pending: null };
++    }
++    const role = roleOfReply(key);
++    if (role) {
++      const base = pending.initialQuestion.trim().replace(/[?!.\s…]+$/u, '');
++      return { kind: 'resolved', role, query: base + (role === 'candidate' ? ' для соискателя?' :
++        ' для сотрудника, который рекомендует кандидата?') };
++    }
++    // A complete new question replaces the pending one, but a short,
++    // unclear reply cannot silently fill either role.
++    if (!/^(?:что|как|почему|какой|какая|какие|зачем|когда|где|кто|сколько|можно ли|расскажи|объясни)\s/u.test(key)) {
++      return { kind: 'prompt', text: ROLE_PROMPT, pending };
++    }
++  }
++  if (/^(?:что (?:значит|означает|такое)|объясни) реферальный (?:найм|наем)$/u.test(key)) {
++    return { kind: 'prompt', text: ROLE_PROMPT, pending: { initialQuestion: question } };
++  }
++  return { kind: 'ordinary', query: question };
++}
+--- /dev/null
++++ b/src/lib/readerClarification.test.ts
+@@ -0,0 +1,34 @@
++import { describe, expect, it } from 'vitest';
++import { advanceReaderClarification } from './readerClarification';
++
++const question = 'Что значит реферальный найм?';
++const pending = { initialQuestion: question };
++
++describe('referral role clarification', () => {
++  it('stores an ambiguous user question and asks for its missing role', () => {
++    expect(advanceReaderClarification(question, null)).toEqual({
++      kind: 'prompt', text: 'Для соискателя или для сотрудника, который рекомендует кандидата?', pending,
++    });
++  });
++  it('appends the candidate or employee role to the stored question', () => {
++    expect(advanceReaderClarification('Для соискателя', pending)).toEqual({
++      kind: 'resolved', query: 'Что значит реферальный найм для соискателя?', role: 'candidate',
++    });
++    expect(advanceReaderClarification('Для сотрудника, который рекомендует кандидата', pending)).toEqual({
++      kind: 'resolved', query: 'Что значит реферальный найм для сотрудника, который рекомендует кандидата?', role: 'employee',
++    });
++  });
++  it('does not guess a role after an unclear reply', () => {
++    expect(advanceReaderClarification('Да', pending)).toMatchObject({ kind: 'prompt', pending });
++  });
++  it('clears the old question on explicit reset or a complete new question', () => {
++    expect(advanceReaderClarification('Отмена', pending)).toMatchObject({ kind: 'prompt', pending: null });
++    expect(advanceReaderClarification('Какой НДФЛ удержат с этого бонуса?', pending)).toEqual({
++      kind: 'ordinary', query: 'Какой НДФЛ удержат с этого бонуса?',
++    });
++  });
++  it('does not ask again if the user already specified a role, and does not treat a standalone role as a reply', () => {
++    expect(advanceReaderClarification('Что значит реферальный найм для соискателя?', null)).toMatchObject({ kind: 'ordinary' });
++    expect(advanceReaderClarification('Для соискателя', null)).toMatchObject({ kind: 'ordinary' });
++  });
++});
