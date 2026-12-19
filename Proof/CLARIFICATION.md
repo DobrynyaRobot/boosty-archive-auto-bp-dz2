@@ -1,6 +1,6 @@
 # Проверка дополнительной записи
 
-[Видео](../Video/03_Qwen_Clarification_And_Refusal.mp4) сохранено под номером 03.
+[Видео](https://disk.yandex.ru/i/oGP6OSUM-izYgA) сохранено под номером 03.
 Исходное имя «Boosty_Archive_Qwen_Clarification_And_Refusal.mp4» оставлено
 в [журнале прогона](Reader_2026_clarification_verified.json); SHA-256 совпадает.
 Полная длина — 36,88 с; эпизод с отказом можно открыть на **00:34**.
