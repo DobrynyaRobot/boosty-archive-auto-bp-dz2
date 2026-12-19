@@ -1,0 +1,276 @@
+{
+  "started_utc": "2026-12-19T18:09:15+00:00",
+  "package_verification": {
+    "base_sha256": "2a9bf8e86aedec076d3fc4c34f64144d7c4374c79106d44f89b16e022ba11dff",
+    "overlay_sha256": "975ca3be9e36acba2271d40b550a5544391fd222f7b25457093067ba18d54825",
+    "base_manifest_items_verified": 67,
+    "overlay_manifest_items_verified": 6,
+    "raw_fixture_sha256": "118ecba77f03ac08ac916be5d84a084ef767288aeeb71cdecc63900adfd856a0",
+    "source_file_ids_in_unsorted_order": [
+      "J-104",
+      "J-100",
+      "J-103",
+      "J-107",
+      "J-102"
+    ],
+    "expected_sorted_scoped_ids": [
+      "J-102",
+      "J-103",
+      "J-104"
+    ],
+    "verified_browser_event_time_difference_seconds": 25,
+    "semantic_validator": "app checks returned citation ordering and next check against scoped file",
+    "gateway_response_format": "native json_object plus exact reply schema in instructions"
+  },
+  "bridge": {
+    "gateway_canonical_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+    "max_tokens_each": 384,
+    "post_budget": 2,
+    "synthetic_envelopes": {
+      "43dc2f45efc6af202cb05871a001178a6171fa6e4fa8d416b0ef832f05c0a02b": "select_tool",
+      "8715778c0fb6aa75c2ddaf1b97ebc13d51ff0e329328ee4e9a5d1d9a9bcd7eff": "interpret_journal"
+    },
+    "derived_bridge_hashes": {
+      "journal_flash_runner": "06ddc907fdf47bed2ba2d50c1081b503d64e26c5c17dad8b3d9fe57bed875153",
+      "remote_runtime.py": "82e662427aebf29dc92f5577d265b1789921d5fb071e5a666e6e7cbf9707fa14"
+    }
+  },
+  "case": "TRAIN-204",
+  "post_count_max": 2,
+  "operator_and_cursor": "Real current Chrome viewport, pointer rendering follows trusted automation events, not asserted to be manual. No staged responses, no editing of the synthetic fixture, no production archive access or actions.",
+  "visible_complete_model_trace": true,
+  "tool_phase_http_trace": [
+    {
+      "stage": "read",
+      "http": 200,
+      "case": "TRAIN-204",
+      "archive_actions": 0,
+      "tool": "read_incident_journal",
+      "attempt": 1,
+      "fixture_sha256": "118ecba77f03ac08ac916be5d84a084ef767288aeeb71cdecc63900adfd856a0",
+      "input_count": 5,
+      "scoped_events": [
+        {
+          "id": "J-102",
+          "code": "START",
+          "utc": "2026-12-19T09:14:00Z"
+        },
+        {
+          "id": "J-103",
+          "code": "AUTH_DENIED",
+          "utc": "2026-12-19T09:14:07Z"
+        },
+        {
+          "id": "J-104",
+          "code": "TIMEOUT",
+          "utc": "2026-12-19T09:14:32Z"
+        }
+      ],
+      "tool_selection": "model"
+    },
+    {
+      "stage": "finish",
+      "http": 200,
+      "case": "TRAIN-204",
+      "archive_actions": 0,
+      "earlier": {
+        "id": "J-103",
+        "code": "AUTH_DENIED",
+        "utc": "2026-12-19T09:14:07Z"
+      },
+      "later": {
+        "id": "J-104",
+        "code": "TIMEOUT",
+        "utc": "2026-12-19T09:14:32Z"
+      },
+      "next_check": "review_access",
+      "source": "model",
+      "elapsed_seconds": 25,
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash"
+    }
+  ],
+  "app_visible_result": {
+    "journalRead": true,
+    "shownEvents": [
+      {
+        "id": "J-102",
+        "time": "09:14:00",
+        "isFirstFailure": false
+      },
+      {
+        "id": "J-103",
+        "time": "09:14:07",
+        "isFirstFailure": true
+      },
+      {
+        "id": "J-104",
+        "time": "09:14:32",
+        "isFirstFailure": false
+      }
+    ],
+    "hasAccessFirst": true,
+    "explainsNotCausality": true
+  },
+  "app_actual_tool_read_verified": true,
+  "app_finding_verified": true,
+  "actual_model_phases_verified": true,
+  "grounded_ack_eligible": true,
+  "gateway_model_detail_visible": true,
+  "no_archive_action_ack_visible": true,
+  "ack_api_trace": [
+    {
+      "stage": "read",
+      "http": 200,
+      "case": "TRAIN-204",
+      "archive_actions": 0,
+      "tool": "read_incident_journal",
+      "attempt": 1,
+      "fixture_sha256": "118ecba77f03ac08ac916be5d84a084ef767288aeeb71cdecc63900adfd856a0",
+      "input_count": 5,
+      "scoped_events": [
+        {
+          "id": "J-102",
+          "code": "START",
+          "utc": "2026-12-19T09:14:00Z"
+        },
+        {
+          "id": "J-103",
+          "code": "AUTH_DENIED",
+          "utc": "2026-12-19T09:14:07Z"
+        },
+        {
+          "id": "J-104",
+          "code": "TIMEOUT",
+          "utc": "2026-12-19T09:14:32Z"
+        }
+      ],
+      "tool_selection": "model"
+    },
+    {
+      "stage": "finish",
+      "http": 200,
+      "case": "TRAIN-204",
+      "archive_actions": 0,
+      "earlier": {
+        "id": "J-103",
+        "code": "AUTH_DENIED",
+        "utc": "2026-12-19T09:14:07Z"
+      },
+      "later": {
+        "id": "J-104",
+        "code": "TIMEOUT",
+        "utc": "2026-12-19T09:14:32Z"
+      },
+      "next_check": "review_access",
+      "source": "model",
+      "elapsed_seconds": 25,
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash"
+    },
+    {
+      "stage": "ack",
+      "http": 200,
+      "case": "TRAIN-204",
+      "archive_actions": 0,
+      "decision": "confirm"
+    }
+  ],
+  "no_archive_action_ack_verified": true,
+  "pointer_audit": {
+    "trusted_move_events": 72,
+    "trusted_click_events": 4,
+    "visible_actions": [
+      {
+        "label": "Проверить журнал",
+        "x": 326,
+        "y": 383,
+        "elapsed_ms": 5628
+      },
+      {
+        "label": "Детали чтения журнала",
+        "x": 277,
+        "y": 539,
+        "elapsed_ms": 17568
+      },
+      {
+        "label": "ID модели из ответа шлюза",
+        "x": 277,
+        "y": 774,
+        "elapsed_ms": 21853
+      },
+      {
+        "label": "Принять вывод",
+        "x": 310,
+        "y": 840,
+        "elapsed_ms": 28342
+      }
+    ]
+  },
+  "own_app_exited": true,
+  "request_schedule": [
+    "select_tool",
+    "interpret_journal"
+  ],
+  "bridge_provider_rows": [
+    {
+      "version": "select_tool",
+      "code": "accepted",
+      "post_attempted": true,
+      "http_status": 200,
+      "response_model_matches": true,
+      "response_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "finish_reason": "stop",
+      "model_field_present": true,
+      "model_field_type": "string",
+      "ordinary_model_label": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "gateway_response_id": "chatcmpl-cmpl-854ebcc4-2a57-434f-a252-895c92eafb69",
+      "content_chars": 63,
+      "tool_requested": "read_incident_journal"
+    },
+    {
+      "version": "interpret_journal",
+      "code": "accepted",
+      "post_attempted": true,
+      "http_status": 200,
+      "response_model_matches": true,
+      "response_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "finish_reason": "stop",
+      "model_field_present": true,
+      "model_field_type": "string",
+      "ordinary_model_label": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "gateway_response_id": "chatcmpl-cmpl-f858884b-645d-47c1-aa6a-4e5d95bb1b8d",
+      "content_chars": 64,
+      "keys_exact": true,
+      "values_are_strings": true,
+      "earlier_allowed": true,
+      "later_allowed": true,
+      "next_check_allowed": true,
+      "earlier": "J-103",
+      "later": "J-104",
+      "next_check": "review_access"
+    }
+  ],
+  "real_model_posts": 2,
+  "complete_grounded_story": true,
+  "complete_expected_story": true,
+  "video": {
+    "filename": "Boosty_Archive_DZ2_A12_Journal_Contract_Take.mp4",
+    "sha256": "eee90d00b0b9b409c9b4e930dd1d3adc1c47f7c00ba93311eb8b7424d7f07c29",
+    "technical_verification": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1440,
+          "height": 1000
+        }
+      ],
+      "format": {
+        "duration": "35.120000",
+        "size": "736231"
+      }
+    }
+  },
+  "finished_utc": "2026-12-19T18:10:01+00:00"
+}

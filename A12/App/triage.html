@@ -1,0 +1,57 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Boosty Archive · учебный разбор A12</title>
+<style>
+body{margin:0;background:#f8f5ef;color:#173237;font:18px/1.55 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:26px}a{color:#005c55}button{font:inherit;padding:.45rem .85rem;margin:.25rem .4rem .25rem 0;color:#173237;background:#fff;border:1px solid #66766e;border-radius:.5rem;cursor:pointer}
+section{border-top:1px solid #a2aaa2;margin-top:1rem;padding-top:1rem}small{font-size:.9rem}button:focus-visible,a:focus-visible{outline:3px solid #087369;outline-offset:3px}
+</style>
+<main><a href="/">← К поиску</a> · <a href="/triage-ai">Тестовая ветка с локальной моделью</a><h1>Разбор сбоя синхронизации</h1>
+<p>Учебная карточка A12 из процесса ДЗ1. Данные вымышлены для проверки маршрута, модель и архив не подключены.</p>
+<section id="case" aria-live="polite">Загружаю карточку…</section><section id="out" aria-live="polite" hidden></section>
+</main>
+<script>
+const c=document.querySelector('#case'),out=document.querySelector('#out')
+const add=(p,t,s)=>{const el=document.createElement(t);el.textContent=s;p.append(el);return el}
+let active=0
+async function post(path,body){
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok)throw Error('Запрос не выполнен')
+ return r.json()
+}
+async function choose(id){
+ const run=++active
+ out.hidden=false
+ out.replaceChildren()
+ add(out,'p','Проверяю выбранный признак…')
+ try{
+  const r=await post('/triage-check',{observation:id})
+  if(run!==active)return
+  out.replaceChildren()
+  add(out,'h2',r.assessment)
+  add(out,'p',r.source)
+  add(out,'p',r.plan)
+  if(r.state==='review_plan'){
+   const bar=add(out,'div','')
+   for(const [code,label] of [['approve','Подтвердить план'],['decline','Отклонить план']]){
+    const b=add(bar,'button',label)
+    b.onclick=async()=>{
+     const buttons=bar.querySelectorAll('button')
+     buttons.forEach(x=>x.disabled=true)
+     try{
+      const decision=await post('/triage-decision',{observation:id,decision:code})
+      if(run===active)bar.textContent=decision.message
+     }catch{if(run===active){add(out,'p','Не удалось записать выбор на странице. Попробуйте ещё раз.');buttons.forEach(x=>x.disabled=false)}}
+    }
+   }
+   bar.querySelector('button').focus()
+  }
+ }catch{if(run===active)out.textContent='Карточка не проверена. Повторите выбор.'}
+}
+fetch('/triage-case').then(r=>{
+ if(!r.ok)throw Error()
+ return r.json()
+}).then(d=>{
+ c.replaceChildren();add(c,'small',d.case_id+' · '+d.kind)
+ add(c,'p',d.initial);add(c,'h2',d.question)
+ for(const o of d.options)add(c,'button',o.label).onclick=()=>choose(o.id)
+}).catch(()=>{c.textContent='Не удалось открыть учебную карточку. Обновите страницу.'})
+</script></html>

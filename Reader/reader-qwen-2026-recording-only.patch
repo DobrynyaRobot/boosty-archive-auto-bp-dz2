@@ -1,0 +1,339 @@
+--- a/src/lib/transcriptReader.ts
++++ b/src/lib/transcriptReader.ts
+@@ -1,3 +1,4 @@
++/// <reference types="vite/client" />
+ export interface ReaderSentence {
+   id: string;
+   segmentIndex: number;
+@@ -11,7 +12,7 @@
+   quote: string;
+   followUp: boolean;
+ }
+-interface PostIdentity {
++export interface PostIdentity {
+   id: number;
+   boosty_id?: string;
+   author_slug: string;
+@@ -21,10 +22,46 @@
+ }
+ 
+ const PILOT_POST = { id: 1212, uuid: '6df5bb3c-3c4c-480c-bf90-528fd614d7d6', slug: 'm0rtymerr' };
++const RECORDING_POST = { id: 133826, uuid: '9bd7e224-6558-474b-affa-59635b3ee1bf', slug: 'm0rtymerr' };
++const RECORDING_BUILD = import.meta.env?.VITE_READER_RECORDING_FLOW === '1';
++
++function readerSource(post: typeof PILOT_POST): string {
++  return 'https://boosty.to/' + post.slug + '/posts/' + post.uuid;
++}
++function matchesPublicPost(post: PostIdentity, target: typeof PILOT_POST): boolean {
++  return post.id === target.id && post.boosty_id === target.uuid && post.author_slug === target.slug
++    && post.subscription_level === 'free' && post.has_access === true && post.is_deleted === false;
++}
++
++export function isReaderRecordingOrigin(location: Pick<Location, 'protocol' | 'hostname'>): boolean {
++  return location.protocol === 'http:' && location.hostname === '127.0.0.1';
++}
++export function recordingReaderSource(post: PostIdentity, local: boolean): string | undefined {
++  return local && matchesPublicPost(post, RECORDING_POST) ? readerSource(RECORDING_POST) : undefined;
++}
+ export function publicReaderPilotSource(post: PostIdentity): string | undefined {
+-  if (post.id !== PILOT_POST.id || post.boosty_id !== PILOT_POST.uuid || post.author_slug !== PILOT_POST.slug
+-      || post.subscription_level !== 'free' || !post.has_access || post.is_deleted) return undefined;
+-  return `https://boosty.to/${PILOT_POST.slug}/posts/${PILOT_POST.uuid}`;
++  if (RECORDING_BUILD) {
++    return recordingReaderSource(post, typeof window !== 'undefined' && isReaderRecordingOrigin(window.location));
++  }
++  return matchesPublicPost(post, PILOT_POST) ? readerSource(PILOT_POST) : undefined;
++}
++export function recordingReaderPostId(source: string): number | undefined {
++  if (!RECORDING_BUILD || typeof window === 'undefined' || !isReaderRecordingOrigin(window.location)) return undefined;
++  return source === readerSource(RECORDING_POST) ? RECORDING_POST.id : undefined;
++}
++
++// The loopback server must separately re-check the allowed public post,
++// question, and source IDs. An unconfirmed response is never rendered as AI.
++const RECORDING_MODEL = 'Qwen/Qwen4-35B-A3B-FP8';
++export function validateRecordingAnswer(value: unknown, sourceIds: readonly string[]) {
++  if (typeof value !== 'object' || value === null) return null;
++  const { kind, answer, citations, model, finish_reason } = value as Record<string, unknown>;
++  if (kind !== 'verified' || model !== RECORDING_MODEL || finish_reason !== 'stop'
++      || typeof answer !== 'string' || !answer.trim() || answer.length > 500
++      || !Array.isArray(citations) || !citations.length || citations.length > sourceIds.length
++      || new Set(citations).size !== citations.length
++      || !citations.every((id: unknown) => typeof id === 'string' && sourceIds.includes(id))) return null;
++  return { answer: answer.trim(), citations: citations as string[] };
+ }
+ 
+ const STOP = new Set('а и в на о об по у за от для как что где зачем почему когда какой какая какие про он она они это этот этих его её ли не да был была же еще ещё автор автором говорит рассказал видео запись пост тему вроде пример примере этом здесь только именно можно сделать первый второй после сразу если там такой чтобы которые одного самом месте друг другом другой другая'.split(' '));
+--- a/src/components/transcript/ReaderTranscriptChat.tsx
++++ b/src/components/transcript/ReaderTranscriptChat.tsx
+@@ -1,6 +1,11 @@
++/// <reference types="vite/client" />
+ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+ import { revealTranscriptMedia } from '@/lib/revealTranscriptMedia';
+-import { makeTranscriptReader, type ReaderSentence, type ReaderSearchResult } from '@/lib/transcriptReader';
++import {
++  makeTranscriptReader, recordingReaderPostId, validateRecordingAnswer, type ReaderSentence, type ReaderSearchResult,
++} from '@/lib/transcriptReader';
++
++const RECORDING_BUILD = import.meta.env.VITE_READER_RECORDING_FLOW === '1';
+ 
+ interface Props {
+   publicSource: string;
+@@ -8,7 +13,8 @@
+   onSeek: (seconds: number) => void;
+   resolveMedia: () => HTMLMediaElement | null;
+ }
+-interface Turn { question: string; answer: ReaderSearchResult | null }
++type QwenReply = 'pending' | 'unavailable' | NonNullable<ReturnType<typeof validateRecordingAnswer>>;
++interface Turn { question: string; answer: ReaderSearchResult | null; qwen?: QwenReply }
+ interface SeekState { kind: 'pending' | 'confirmed' | 'unavailable'; before?: number; after?: number; target?: number }
+ const timestamp = (seconds: number) => {
+   const whole = Math.floor(seconds);
+@@ -26,23 +32,63 @@
+   const [turns, setTurns] = useState<Turn[]>([]);
+   const [previous, setPrevious] = useState<ReaderSentence>();
+   const [seek, setSeek] = useState<SeekState>();
++  const modelPostId = RECORDING_BUILD ? recordingReaderPostId(publicSource) : undefined;
++  const [modelBusy, setModelBusy] = useState(false);
++  const modelRequest = useRef<AbortController | null>(null);
+   const cancelSeek = useRef<(() => void) | null>(null);
+   const log = useRef<HTMLDivElement | null>(null);
+   const read = useMemo(() => makeTranscriptReader(sentences), [sentences]);
+   const latest = useMemo(() => new Map(sentences.map((row) => [row.id, row])), [sentences]);
+-  useEffect(() => () => cancelSeek.current?.(), []);
++  useEffect(() => () => {
++    cancelSeek.current?.();
++    if (RECORDING_BUILD) {
++      const request = modelRequest.current;
++      modelRequest.current = null;
++      request?.abort();
++    }
++  }, []);
+   useEffect(() => {
+     if (log.current) log.current.scrollTop = log.current.scrollHeight;
+   }, [open, turns]);
+ 
++  function askQwen(q: string, sourceIds: readonly string[]) {
++    if (!RECORDING_BUILD || !modelPostId || modelRequest.current) return;
++    const request = new AbortController();
++    modelRequest.current = request;
++    const timeout = setTimeout(() => request.abort(), 32_000);
++    setModelBusy(true);
++    void (async () => {
++      let qwen: QwenReply = 'unavailable';
++      try {
++        const response = await fetch('/__reader_lab/qwen', {
++          method: 'POST',
++          headers: { 'Content-Type': 'application/json' },
++          credentials: 'omit',
++          signal: request.signal,
++          body: JSON.stringify({ postId: modelPostId, question: q, sourceIds }),
++        });
++        if (response.ok) qwen = validateRecordingAnswer(await response.json(), sourceIds) ?? 'unavailable';
++      } catch { /* Keep the locally found quote. No implicit retry. */ }
++      finally { clearTimeout(timeout); }
++      if (modelRequest.current !== request) return;
++      modelRequest.current = null;
++      setModelBusy(false);
++      setTurns((old) => old.map((turn, index) =>
++        index === old.length - 1 && turn.qwen === 'pending' ? { ...turn, qwen } : turn));
++    })();
++  }
++
+   function submit(event: FormEvent<HTMLFormElement>) {
+     event.preventDefault();
+     const q = question.trim();
+-    if (!q) return;
++    if (!q || q.length > 400 || (RECORDING_BUILD && modelRequest.current)) return;
+     const answer = read(q, previous && latest.get(previous.id));
+-    setTurns((old) => [...old.slice(-11), { question: q, answer }]);
++    const sourceIds = answer?.evidence.map((row) => row.id) ?? [];
++    const grounded = RECORDING_BUILD && modelPostId && sourceIds.length > 0;
++    setTurns((old) => [...old.slice(-11), { question: q, answer, ...(grounded ? { qwen: 'pending' as const } : {}) }]);
+     if (answer?.evidence[0]) setPrevious(answer.evidence[0]);
+     setQuestion('');
++    if (grounded) askQwen(q, sourceIds);
+   }
+ 
+   function seekTo(original: ReaderSentence) {
+@@ -72,12 +118,12 @@
+   }
+ 
+   return (
+-    <section aria-labelledby={titleId} data-reader-chat="extractive"
++    <section aria-labelledby={titleId} data-reader-chat={modelPostId ? 'qwen' : 'extractive'}
+       className="mb-4 rounded-xl border border-accent-200 bg-accent-50/50 p-3 dark:border-accent-500/30 dark:bg-accent-500/5">
+       <div className="flex flex-wrap items-center justify-between gap-2">
+         <div>
+           <h3 id={titleId} className="font-semibold text-gray-900 dark:text-gray-100">Чат по транскрипту</h3>
+-          <p className="text-xs text-gray-600 dark:text-gray-300">Пилот на открытом посте · поиск цитат без ИИ</p>
++          <p className="text-xs text-gray-600 dark:text-gray-300">{modelPostId ? 'Qwen · по расшифровке записи' : 'Пилот на открытом посте · поиск цитат без ИИ'}</p>
+         </div>
+         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+           className="rounded-lg border border-accent-400 px-3 py-1.5 text-sm font-semibold text-accent-700 focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-accent-200">
+@@ -85,16 +131,33 @@
+         </button>
+       </div>
+       {open && <div className="mt-3 space-y-2">
+-        <p className="text-sm text-gray-600 dark:text-gray-300">Ищу в выбранной расшифровке этой записи. Покажу дословный фрагмент и время, а если подтверждения нет — так и скажу. Вопросы не отправляются наружу.</p>
++        <p className="text-sm text-gray-600 dark:text-gray-300">{
++          modelPostId ? 'Ответ Qwen и ссылки на места в этой расшифровке.' :
++            'Ищу в выбранной расшифровке этой записи. Покажу дословный фрагмент и время, а если подтверждения нет — так и скажу. Вопросы не отправляются наружу.'
++        }</p>
+         <div ref={log} role="log" aria-label="Ответы по транскрипту" aria-live="polite" className="max-h-64 space-y-3 overflow-y-auto">
+-          {turns.map((turn, i) => <div key={i} className="rounded-lg bg-white p-2.5 text-sm dark:bg-gray-900">
++          {turns.map((turn, i) => {
++            const qwen = RECORDING_BUILD && typeof turn.qwen === 'object' ? turn.qwen : null;
++            const evidence = qwen
++              ? qwen.citations.map((id) => turn.answer?.evidence.find((row) => row.id === id)).filter((row) => row !== undefined)
++              : turn.answer?.evidence;
++            const quote = qwen ? evidence?.map((row) => row.text).join(' ') : turn.answer?.quote;
++            return <div key={i} className="rounded-lg bg-white p-2.5 text-sm dark:bg-gray-900">
+             <p className="font-semibold text-gray-900 dark:text-gray-100">{turn.question}</p>
+             {!turn.answer ? <p className="mt-1 text-gray-700 dark:text-gray-200">В этой расшифровке не нашёл подтверждения.</p> : <>
+               {turn.answer.followUp && <p className="mt-1 text-xs text-gray-500 dark:text-gray-300">Уточнение по той же записи</p>}
+-              <blockquote className="my-1 border-l-2 border-accent-300 pl-2 text-gray-800 dark:text-gray-100">«{turn.answer.quote}»</blockquote>
++              {RECORDING_BUILD && qwen && <div data-reader-qwen="verified" className="my-2">
++                <p className="text-xs font-semibold text-accent-700 dark:text-accent-200">Qwen</p>
++                <p>{qwen.answer}</p>
++              </div>}
++              {RECORDING_BUILD && turn.qwen === 'pending' &&
++                <p role="status" data-reader-qwen="pending" className="my-1 text-sm text-gray-700 dark:text-gray-200">Готовлю ответ…</p>}
++              {RECORDING_BUILD && turn.qwen === 'unavailable' &&
++                <p role="status" data-reader-qwen="unavailable" className="my-1 text-sm text-gray-700 dark:text-gray-200">Ответ Qwen не подтверждён. Ниже исходная цитата.</p>}
++              {quote && <blockquote className="my-1 border-l-2 border-accent-300 pl-2 text-gray-800 dark:text-gray-100">«{quote}»</blockquote>}
+               <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                 <span>Слушать в плеере:</span>
+-                {turn.answer.evidence.map((row) => {
++                {evidence?.map((row) => {
+                   const current = latest.get(row.id);
+                   return current && <button key={row.id} type="button" onClick={() => seekTo(current)}
+                     title={current.approximate ? 'Время оценено по границам сегмента' : 'Время начала фрагмента по расшифровке'}
+@@ -105,13 +168,13 @@
+                 })}
+               </div>
+             </>}
+-          </div>)}
++          </div>})}
+         </div>
+         <form onSubmit={submit} className="flex flex-wrap gap-2">
+           <input aria-label="Вопрос по транскрипту" autoComplete="off" value={question} maxLength={400}
+             placeholder="Что сказано в этой записи?" onChange={(event) => setQuestion(event.target.value)}
+             className="min-w-[12ch] flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900" />
+-          <button type="submit" disabled={!question.trim()} className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Найти цитату</button>
++          <button type="submit" disabled={!question.trim() || (RECORDING_BUILD && modelBusy)} className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{modelPostId ? 'Спросить' : 'Найти цитату'}</button>
+         </form>
+         {seek && <p role="status" data-reader-seek={seek.kind} data-reader-before={seek.before} data-reader-after={seek.after} data-reader-target={seek.target}
+           className="text-xs text-gray-700 dark:text-gray-200">
+--- /dev/null
++++ b/src/lib/transcriptRecording.test.ts
+@@ -0,0 +1,32 @@
++import { describe, expect, it } from 'vitest';
++import { isReaderRecordingOrigin, recordingReaderSource, validateRecordingAnswer } from './transcriptReader';
++
++const post = {
++  id: 133826, boosty_id: '9bd7e224-6558-474b-affa-59635b3ee1bf',
++  author_slug: 'm0rtymerr', subscription_level: 'free', has_access: true, is_deleted: false,
++};
++describe('one-post recording scope', () => {
++  it('enables only the exact public post on loopback', () => {
++    expect(recordingReaderSource(post, true)).toBe('https://boosty.to/m0rtymerr/posts/9bd7e224-6558-474b-affa-59635b3ee1bf');
++    expect(recordingReaderSource(post, false)).toBeUndefined();
++    expect(isReaderRecordingOrigin({ protocol: 'http:', hostname: '127.0.0.1' })).toBe(true);
++    expect(isReaderRecordingOrigin({ protocol: 'https:', hostname: '127.0.0.1' })).toBe(false);
++    expect(isReaderRecordingOrigin({ protocol: 'http:', hostname: 'example.invalid' })).toBe(false);
++  });
++  it.each([
++    { id: 1212 }, { id: 1555 }, { boosty_id: 'other' }, { author_slug: 'other' },
++    { subscription_level: 'restricted' }, { has_access: false }, { is_deleted: true },
++  ])('rejects an unauthorised identity or status %j', (change) => {
++    expect(recordingReaderSource({ ...post, ...change }, true)).toBeUndefined();
++  });
++  it('validates exact model, completed reply and a unique subset of requested IDs', () => {
++    const reply = { kind: 'verified', answer: 'Подтверждённый ответ.', model: 'Qwen/Qwen4-35B-A3B-FP8', finish_reason: 'stop', citations: ['s2'] };
++    expect(validateRecordingAnswer(reply, ['s1', 's2'])).toEqual({ answer: reply.answer, citations: ['s2'] });
++    for (const change of [
++      { kind: 'fallback' }, { model: 'other' }, { finish_reason: 'length' },
++      { answer: ' ' }, { answer: 'x'.repeat(501) }, { citations: [] },
++      { citations: ['other'] }, { citations: ['s1', 's1'] },
++    ]) expect(validateRecordingAnswer({ ...reply, ...change }, ['s1', 's2'])).toBeNull();
++    expect(validateRecordingAnswer(null, ['s1'])).toBeNull();
++  });
++});
+--- /dev/null
++++ b/src/components/transcript/ReaderTranscriptRecording.test.tsx
+@@ -0,0 +1,74 @@
++import { render, screen, fireEvent, waitFor } from '@testing-library/react';
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import type { ReaderSentence } from '@/lib/transcriptReader';
++
++vi.mock('@/lib/transcriptReader', async (importOriginal) => {
++  const original = await importOriginal<typeof import('@/lib/transcriptReader')>();
++  return { ...original, recordingReaderPostId: () => 133826 };
++});
++
++const sentences: ReaderSentence[] = [
++  { id: 'sample-source', segmentIndex: 0, start: 10, end: 15, text: 'Часовая ставка помогает сравнить оплату.', approximate: false },
++  { id: 'other-source', segmentIndex: 1, start: 22, end: 24, text: 'Вторая запись про обучение.', approximate: false },
++];
++
++describe('recording-only grounded Qwen UI', () => {
++  beforeEach(() => vi.stubEnv('VITE_READER_RECORDING_FLOW', '1'));
++  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
++
++  async function openChat() {
++    const { default: ReaderTranscriptChat } = await import('./ReaderTranscriptChat');
++    const page = render(<ReaderTranscriptChat publicSource="https://boosty.to/m0rtymerr/posts/9bd7e224-6558-474b-affa-59635b3ee1bf"
++      sentences={sentences} onSeek={() => {}} resolveMedia={() => null} />);
++    fireEvent.click(screen.getByRole('button', { name: 'Спросить по записи' }));
++    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
++    return page;
++  }
++
++  it('sends a single same-origin request without transcript text, and binds output to returned citations', async () => {
++    const model = vi.fn().mockResolvedValue(new Response(JSON.stringify({
++      kind: 'verified', answer: 'Помогает сравнить оплату.', citations: ['sample-source'],
++      model: 'Qwen/Qwen4-35B-A3B-FP8', finish_reason: 'stop',
++    })));
++    vi.stubGlobal('fetch', model);
++    const { container } = await openChat();
++    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Зачем нужна часовая ставка?' } });
++    fireEvent.click(screen.getByRole('button', { name: 'Спросить' }));
++    await screen.findByText('Помогает сравнить оплату.');
++    expect(model).toHaveBeenCalledTimes(1);
++    expect(model.mock.calls[0]![0]).toBe('/__reader_lab/qwen');
++    const req = model.mock.calls[0]![1] as RequestInit;
++    expect(req.credentials).toBe('omit');
++    expect(JSON.parse(String(req.body))).toEqual({
++      postId: 133826, question: 'Зачем нужна часовая ставка?', sourceIds: ['sample-source'],
++    });
++    expect(container.querySelector('[data-reader-qwen=verified]')).toBeInTheDocument();
++    expect(container.querySelector('[data-reader-citation=sample-source]')).toHaveAttribute('data-reader-seconds', '10');
++    expect(container.querySelector('blockquote')).toHaveTextContent(sentences[0]!.text);
++  });
++
++  it('does not call the backend without local evidence', async () => {
++    const model = vi.fn();
++    vi.stubGlobal('fetch', model);
++    await openChat();
++    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Сколько кактусов в пустыне?' } });
++    fireEvent.click(screen.getByRole('button', { name: 'Спросить' }));
++    await screen.findByText('В этой расшифровке не нашёл подтверждения.');
++    expect(model).not.toHaveBeenCalled();
++  });
++
++  it('does not present a malformed citation as a Qwen answer or retry the request', async () => {
++    const model = vi.fn().mockResolvedValue(new Response(JSON.stringify({
++      kind: 'verified', answer: 'Не показывать.', citations: ['other-source'],
++      model: 'Qwen/Qwen4-35B-A3B-FP8', finish_reason: 'stop',
++    })));
++    vi.stubGlobal('fetch', model);
++    const { container } = await openChat();
++    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Зачем нужна часовая ставка?' } });
++    fireEvent.click(screen.getByRole('button', { name: 'Спросить' }));
++    await waitFor(() => expect(container.querySelector('[data-reader-qwen=unavailable]')).toBeInTheDocument());
++    expect(screen.queryByText('Не показывать.')).not.toBeInTheDocument();
++    expect(container.querySelector('[data-reader-citation=sample-source]')).toBeInTheDocument();
++    expect(model).toHaveBeenCalledTimes(1);
++  });
++});

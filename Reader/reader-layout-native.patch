@@ -1,0 +1,566 @@
+--- a/src/pages/PostDetailPage.tsx
++++ b/src/pages/PostDetailPage.tsx
+@@ -372,6 +372,7 @@
+   onRefresh,
+   onFollowActiveChange,
+   readerChatPublicSource,
++  readerChatHost,
+ }: {
+   transcript: TranscriptData;
+   resolveMediaBySha: (sha: string) => HTMLMediaElement | null;
+@@ -389,6 +390,7 @@
+   onRefresh: () => void;
+   onFollowActiveChange?: (mediaSha: string, active: boolean) => void;
+   readerChatPublicSource?: string;
++  readerChatHost?: HTMLElement | null;
+ }) {
+   // Match TranscriptViewer's cold-start rule: the primary transcript is the
+   // product text, not whatever bench variant happens to sort first. The viewer
+@@ -452,6 +454,7 @@
+       onVariantChange={setVariantKey}
+       onFollowActiveChange={handleViewerFollowActiveChange}
+       readerChatPublicSource={readerChatPublicSource}
++      readerChatHost={readerChatHost}
+     />
+   );
+ }
+@@ -460,6 +463,7 @@
+   const { id } = useParams<{ id: string }>();
+   const [searchParams] = useSearchParams();
+   const location = useLocation();
++  const [readerChatHost, setReaderChatHost] = useState<HTMLDivElement | null>(null);
+   const [commentsOpen, setCommentsOpen] = useState(false);
+   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+   const contentRef = useRef<HTMLDivElement>(null);
+@@ -564,7 +568,29 @@
+     () => extractInlineVideoHashes(processedContentHtml),
+     [processedContentHtml],
+   );
+-  const safeContentHtml = useMemo(() => sanitizeHtml(processedContentHtml), [processedContentHtml]);
++  const readerChatPublicSource = post ? publicReaderPilotSource(post) : undefined;
++  const readerPair = useMemo(() => {
++    if (!readerChatPublicSource) return undefined;
++    for (const transcript of post?.transcripts ?? []) {
++      const video = postMedia.find((m) => m.sha256 === transcript.media_sha256 && m.mime_type.startsWith('video/'));
++      if (video) return { transcript, video };
++    }
++    return undefined;
++  }, [readerChatPublicSource, post?.transcripts, postMedia]);
++  const readerVideoSha = readerPair?.video.sha256;
++  const hiddenVideoHashes = useMemo(() => readerVideoSha
++    ? new Set([...inlineVideoHashes, readerVideoSha]) : inlineVideoHashes, [inlineVideoHashes, readerVideoSha]);
++  const safeContentHtml = useMemo(() => {
++    const safe = sanitizeHtml(processedContentHtml);
++    if (!readerVideoSha || !inlineVideoHashes.has(readerVideoSha)) return safe;
++    // The matched player is mounted once beside its transcript. Remove only
++    // its old inline representation; retain all other post content and media.
++    const body = new DOMParser().parseFromString(safe, 'text/html').body;
++    for (const video of body.querySelectorAll('video[src]')) {
++      if (video.getAttribute('src')?.split('?')[0] === '/media/' + readerVideoSha) video.remove();
++    }
++    return body.innerHTML;
++  }, [processedContentHtml, readerVideoSha, inlineVideoHashes]);
+   // React re-applies `dangerouslySetInnerHTML` when the parent re-renders and
+   // the prop object is new, even when the string is byte-identical. That
+   // replaced an inline <video> (and reset its playback) on every follow
+@@ -903,10 +929,13 @@
+   }
+ 
+   const comments = parseComments(post.comments_snippet_json);
+-  const readerChatPublicSource = publicReaderPilotSource(post);
++  const otherInlineVideos = [...inlineVideoHashes].filter((sha) => sha !== readerVideoSha);
++  const otherPlayableMedia = postMedia.some((m) => m.sha256 !== readerVideoSha &&
++    (m.mime_type.startsWith('video/') || m.mime_type.startsWith('audio/')));
++  const otherTranscripts = (post.transcripts ?? []).filter((t) => t.id !== readerPair?.transcript.id);
+ 
+   return (
+-    <div className="mx-auto max-w-[760px] space-y-3 sm:space-y-4">
++    <div className={'mx-auto space-y-3 sm:space-y-4 ' + (readerPair ? 'max-w-[1240px]' : 'max-w-[760px]')}>
+       {/* Breadcrumb */}
+       <nav className="text-[12px] sm:text-[13px] font-medium text-gray-500 dark:text-gray-400 truncate" aria-label="Хлебные крошки">
+         <Link to={backNav.to} className="hover:text-gray-900 dark:hover:text-gray-100 transition">{backNav.label}</Link>
+@@ -968,17 +997,34 @@
+         </div>
+       )}
+ 
+-      <MediaSection
++      {readerPair && (
++        <div data-reader-playback className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
++          <div data-reader-native-video className="min-w-0">
++            <MediaSection media={[readerPair.video]} contentHtml="" authorSlug={post.author_slug}
++              boostyId={post.boosty_id} hasAccess={post.has_access} inlinePlayback
++              videoRefs={videoRefs} youtubeRef={youtubeRef} />
++            <div ref={setReaderChatHost} data-reader-chat-host className="mt-3 empty:mt-0" />
++          </div>
++          <div data-reader-transcript-rail className="min-w-0">
++            <TranscriptSection key={readerPair.transcript.id} transcript={readerPair.transcript}
++              resolveMediaBySha={resolveMediaBySha} mediaResolvable onSeek={handleSeek}
++              onRefresh={() => { void refetch(); }} onFollowActiveChange={handleFollowActiveChange}
++              readerChatPublicSource={readerChatPublicSource} readerChatHost={readerChatHost} />
++          </div>
++        </div>
++      )}
++
++      {(!readerPair || otherPlayableMedia) && <MediaSection
+         media={postMedia}
+         contentHtml={processedContentHtml}
+         authorSlug={post.author_slug}
+         boostyId={post.boosty_id}
+         hasAccess={post.has_access}
+         hasMediaRevisions={(post.media_revisions ?? []).some(isPlayableMediaRevision)}
+-        hiddenVideoHashes={inlineVideoHashes}
++        hiddenVideoHashes={hiddenVideoHashes}
+         videoRefs={videoRefs}
+         youtubeRef={youtubeRef}
+-      />
++      />}
+ 
+       {/* remaining[22] unclaimed sub-item: a compact chapters list next to
+           the player, not only reachable by scrolling through the body and
+@@ -1020,13 +1066,13 @@
+           posts got no speed control and no ±15s skip at all. One strip per
+           inline video, resolved the same way transcripts already are
+           (`resolveMediaBySha`, which searches the sanitized content first). */}
+-      {inlineVideoHashes.size > 0 && (
++      {otherInlineVideos.length > 0 && (
+         <div className="flex flex-wrap items-center justify-end gap-3 px-1">
+-          {[...inlineVideoHashes].map((sha, idx) => (
++          {otherInlineVideos.map((sha, idx) => (
+             <PlaybackControls
+               key={sha}
+               resolveMedia={() => resolveMediaBySha(sha)}
+-              label={inlineVideoHashes.size > 1 ? `запись ${idx + 1}` : undefined}
++              label={otherInlineVideos.length > 1 ? `запись ${idx + 1}` : undefined}
+             />
+           ))}
+         </div>
+@@ -1035,9 +1081,9 @@
+       <MediaRevisionsSection revisions={post.media_revisions || []} />
+ 
+       {/* Transcripts */}
+-      {post.transcripts && post.transcripts.length > 0 && (
++      {otherTranscripts.length > 0 && (
+         <div className="space-y-3">
+-          {post.transcripts.map((t, idx) => {
++          {otherTranscripts.map((t, idx) => {
+             const ownMedia = postMedia.find((m) => m.sha256 === t.media_sha256);
+             // Known synchronously from already-loaded data (a `post.media`
+             // entry, or an inline `<video>` the sanitized body already
+@@ -1055,13 +1101,13 @@
+                     label panels when there is more than one to tell apart
+                     (UX_BEST_PRACTICES §F1: the switcher is what's conditional,
+                     not the identity). */}
+-                {post.transcripts.length > 1 && (
++                {otherTranscripts.length > 1 && (
+                   <div className="flex items-center justify-between gap-3 px-1">
+                     {/* h2, not a bare <p>: this is the only thing telling
+                         otherwise-identical panels apart, and it belongs in
+                         the heading tree the same way PostHeader's h1 does. */}
+                     <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+-                      Запись {idx + 1} из {post.transcripts.length}
++                      Запись {idx + 1} из {otherTranscripts.length}
+                       {ownMedia && ownMedia.duration_sec > 0 ? ` · ${formatDuration(ownMedia.duration_sec)}` : ''}
+                     </h2>
+                     {hasResolvableMedia && (
+@@ -1089,7 +1135,7 @@
+                     void refetch();
+                   }}
+                   onFollowActiveChange={handleFollowActiveChange}
+-                  readerChatPublicSource={readerChatPublicSource}
++                  readerChatPublicSource={readerPair ? undefined : readerChatPublicSource}
+                 />
+               </div>
+             );
+--- a/src/components/post/MediaSection.tsx
++++ b/src/components/post/MediaSection.tsx
+@@ -24,6 +24,7 @@
+    *  now (it was replaced or removed; see the "Ревизии медиа" section). */
+   hasMediaRevisions?: boolean;
+   hiddenVideoHashes?: Set<string>;
++  inlinePlayback?: boolean;
+   videoRefs: RefObject<Record<string, HTMLVideoElement | null>>;
+   youtubeRef: RefObject<HTMLIFrameElement | null>;
+ }
+@@ -142,7 +143,7 @@
+   );
+ }
+ 
+-export default function MediaSection({ media, contentHtml, authorSlug, boostyId, hasAccess, hasMediaRevisions, hiddenVideoHashes, videoRefs, youtubeRef }: Props) {
++export default function MediaSection({ media, contentHtml, authorSlug, boostyId, hasAccess, hasMediaRevisions, hiddenVideoHashes, inlinePlayback, videoRefs, youtubeRef }: Props) {
+   const skippedVideoHashes = hiddenVideoHashes ?? new Set<string>();
+   const videos = media.filter((m) => m.mime_type.startsWith('video/') && !skippedVideoHashes.has(m.sha256));
+   const audios = media.filter((m) => m.mime_type.startsWith('audio/'));
+@@ -204,6 +205,7 @@
+                   src={`/media/${video.sha256}`}
+                   poster={`/thumbs/${video.sha256}.jpg`}
+                   controls
++                  playsInline={inlinePlayback}
+                   className="w-full h-full"
+                   preload="metadata"
+                 />
+--- a/src/components/TranscriptViewer.tsx
++++ b/src/components/TranscriptViewer.tsx
+@@ -8,6 +8,7 @@
+   type KeyboardEvent as ReactKeyboardEvent,
+   type MouseEvent as ReactMouseEvent,
+ } from 'react';
++import { createPortal } from 'react-dom';
+ import { apiGet, apiPost, apiPut, errorMessage as toErrorMessage } from '@/api/client';
+ import type { WordTimingResponse } from '@/api/transcriptWords';
+ import AsyncContent from '@/components/AsyncContent';
+@@ -115,6 +116,7 @@
+   /** Raises the selected variant_key so the parent can key its word query. */
+   onVariantChange?: (variantKey: string) => void;
+   readerChatPublicSource?: string;
++  readerChatHost?: HTMLElement | null;
+ }
+ 
+ interface SpeakerUpdateResponse {
+@@ -1180,6 +1182,7 @@
+   onFollowActiveChange,
+   onVariantChange,
+   readerChatPublicSource,
++  readerChatHost,
+ }: TranscriptViewerProps) {
+   const instanceId = useId();
+   const pipelineMediaId = useMemo(() => {
+@@ -2157,6 +2160,130 @@
+     }
+   }
+ 
++  // Keep the existing widgets and state; only their layout changes beside the player.
++  const readerChat = (readerChatPublicSource && resolveMedia && onSeek && !editingSegments && readerRows.length > 0 && (
++            <ReaderTranscriptChat
++              key={`${transcriptId ?? 'canonical'}:${activeVariantKey}:${activeVariant?.updated_at ?? ''}`}
++              publicSource={readerChatPublicSource}
++              sentences={readerRows}
++              onSeek={onSeek}
++              resolveMedia={resolveMedia}
++            />
++          ));
++  const variantControls = (transcriptVariants.length > 1 && (
++            <>
++              {/* A 16-row chip wall costs most of a phone viewport. The native
++                  select keeps the same choice compact; desktop keeps the
++                  comparison chips. */}
++              <div className="mb-3 sm:hidden">
++                <label htmlFor={`${instanceId}-variant-select`} className="sr-only">
++                  Вариант транскрипта
++                </label>
++                <select
++                  id={`${instanceId}-variant-select`}
++                  value={selectedVariantKey}
++                  onChange={(event) => handleSelectVariant(event.target.value)}
++                  className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
++                >
++                  {transcriptVariants.map((variant) => {
++                    const status = variantWordStatus(variant);
++                    const suffix = status === 'exact' ? ' · точные слова' : status === 'partial' ? ' · частично' : '';
++                    // The phone picker has no ⓘ button; show the bench recipe
++                    // inline so "S3" is not an opaque slot number on mobile.
++                    const benchRecipe = variant.variant_key.startsWith('bench:')
++                      ? variantTitle(variant).split(' · ').slice(1).join(' · ')
++                      : '';
++                    return (
++                      <option key={variant.variant_key} value={variant.variant_key}>
++                        {variantLabel(variant)}
++                        {benchRecipe ? ` · ${benchRecipe}` : ''}
++                        {suffix}
++                      </option>
++                    );
++                  })}
++                </select>
++              </div>
++
++              {transcriptVariants.length > 8 && (
++                <div className="mb-2 hidden items-center gap-2 sm:flex">
++                  <label htmlFor={`${instanceId}-variant-filter`} className="sr-only">
++                    Поиск по вариантам
++                  </label>
++                  <input
++                    id={`${instanceId}-variant-filter`}
++                    type="search"
++                    value={variantFilter}
++                    onChange={(event) => {
++                      setVariantFilter(event.target.value);
++                      setVariantDetailKey(null);
++                    }}
++                    onKeyDown={(event) => {
++                      if (event.key === 'Escape') {
++                        event.preventDefault();
++                        setVariantFilter('');
++                      }
++                    }}
++                    placeholder="Найти вариант: S3, parakeet, whisper…"
++                    className="h-8 w-64 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-accent-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
++                  />
++                  {variantFilter && (
++                    <button
++                      type="button"
++                      onClick={() => setVariantFilter('')}
++                      aria-label="Очистить фильтр"
++                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-sm font-semibold text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800/60"
++                    >
++                      ×
++                    </button>
++                  )}
++                  <span className="text-[11px] text-gray-500 dark:text-gray-400">
++                    {filteredVariants.length} из {transcriptVariants.length}
++                  </span>
++                </div>
++              )}
++
++              {filteredVariants.length === 0 ? (
++                <p
++                  role="status"
++                  className="mb-3 hidden text-xs text-gray-500 dark:text-gray-400 sm:block"
++                >
++                  Ничего не найдено.{' '}
++                  <button
++                    type="button"
++                    onClick={() => setVariantFilter('')}
++                    className="font-semibold text-accent-500 hover:underline"
++                  >
++                    Сбросить поиск
++                  </button>
++                </p>
++              ) : (
++                <>
++                  <div
++                    ref={variantStripRef}
++                    role="group"
++                    aria-label="Вариант транскрипта"
++                    className="mb-3 hidden max-h-44 max-w-full flex-col gap-2 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-800 dark:bg-gray-900 sm:flex"
++                  >
++                    {canonicalVariantChips.length > 0 && (
++                      <div className="flex flex-wrap gap-1">{canonicalVariantChips.map(renderVariantChip)}</div>
++                    )}
++                    {variantFamilyGroups.map((group) => (
++                      <div key={group.key}>
++                        <h3 className="px-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
++                          {group.title}
++                        </h3>
++                        <div className="flex flex-wrap gap-1">{group.variants.map(renderVariantChip)}</div>
++                      </div>
++                    ))}
++                  </div>
++                  {variantDetailVariant && variantDetailPosition && (
++                    <VariantDetailsCard variant={variantDetailVariant} position={variantDetailPosition} />
++                  )}
++                </>
++              )}
++            </>
++          ));
++
+   return (
+     <div
+       className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 overflow-hidden"
+@@ -2189,15 +2316,8 @@
+ 
+       {expanded && (
+         <div className="border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 px-3 py-3 sm:px-4 sm:py-4">
+-          {readerChatPublicSource && resolveMedia && onSeek && !editingSegments && readerRows.length > 0 && (
+-            <ReaderTranscriptChat
+-              key={`${transcriptId ?? 'canonical'}:${activeVariantKey}:${activeVariant?.updated_at ?? ''}`}
+-              publicSource={readerChatPublicSource}
+-              sentences={readerRows}
+-              onSeek={onSeek}
+-              resolveMedia={resolveMedia}
+-            />
+-          )}
++          {readerChatHost === undefined ? readerChat
++            : readerChatHost ? createPortal(readerChat, readerChatHost) : null}
+ 
+           {/*
+            * Reading surface first: status, the follow toggle, which variant
+@@ -2289,119 +2409,7 @@
+             </div>
+           )}
+ 
+-          {transcriptVariants.length > 1 && (
+-            <>
+-              {/* A 16-row chip wall costs most of a phone viewport. The native
+-                  select keeps the same choice compact; desktop keeps the
+-                  comparison chips. */}
+-              <div className="mb-3 sm:hidden">
+-                <label htmlFor={`${instanceId}-variant-select`} className="sr-only">
+-                  Вариант транскрипта
+-                </label>
+-                <select
+-                  id={`${instanceId}-variant-select`}
+-                  value={selectedVariantKey}
+-                  onChange={(event) => handleSelectVariant(event.target.value)}
+-                  className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+-                >
+-                  {transcriptVariants.map((variant) => {
+-                    const status = variantWordStatus(variant);
+-                    const suffix = status === 'exact' ? ' · точные слова' : status === 'partial' ? ' · частично' : '';
+-                    // The phone picker has no ⓘ button; show the bench recipe
+-                    // inline so "S3" is not an opaque slot number on mobile.
+-                    const benchRecipe = variant.variant_key.startsWith('bench:')
+-                      ? variantTitle(variant).split(' · ').slice(1).join(' · ')
+-                      : '';
+-                    return (
+-                      <option key={variant.variant_key} value={variant.variant_key}>
+-                        {variantLabel(variant)}
+-                        {benchRecipe ? ` · ${benchRecipe}` : ''}
+-                        {suffix}
+-                      </option>
+-                    );
+-                  })}
+-                </select>
+-              </div>
+-
+-              {transcriptVariants.length > 8 && (
+-                <div className="mb-2 hidden items-center gap-2 sm:flex">
+-                  <label htmlFor={`${instanceId}-variant-filter`} className="sr-only">
+-                    Поиск по вариантам
+-                  </label>
+-                  <input
+-                    id={`${instanceId}-variant-filter`}
+-                    type="search"
+-                    value={variantFilter}
+-                    onChange={(event) => {
+-                      setVariantFilter(event.target.value);
+-                      setVariantDetailKey(null);
+-                    }}
+-                    onKeyDown={(event) => {
+-                      if (event.key === 'Escape') {
+-                        event.preventDefault();
+-                        setVariantFilter('');
+-                      }
+-                    }}
+-                    placeholder="Найти вариант: S3, parakeet, whisper…"
+-                    className="h-8 w-64 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-accent-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+-                  />
+-                  {variantFilter && (
+-                    <button
+-                      type="button"
+-                      onClick={() => setVariantFilter('')}
+-                      aria-label="Очистить фильтр"
+-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-sm font-semibold text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800/60"
+-                    >
+-                      ×
+-                    </button>
+-                  )}
+-                  <span className="text-[11px] text-gray-500 dark:text-gray-400">
+-                    {filteredVariants.length} из {transcriptVariants.length}
+-                  </span>
+-                </div>
+-              )}
+-
+-              {filteredVariants.length === 0 ? (
+-                <p
+-                  role="status"
+-                  className="mb-3 hidden text-xs text-gray-500 dark:text-gray-400 sm:block"
+-                >
+-                  Ничего не найдено.{' '}
+-                  <button
+-                    type="button"
+-                    onClick={() => setVariantFilter('')}
+-                    className="font-semibold text-accent-500 hover:underline"
+-                  >
+-                    Сбросить поиск
+-                  </button>
+-                </p>
+-              ) : (
+-                <>
+-                  <div
+-                    ref={variantStripRef}
+-                    role="group"
+-                    aria-label="Вариант транскрипта"
+-                    className="mb-3 hidden max-h-44 max-w-full flex-col gap-2 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-800 dark:bg-gray-900 sm:flex"
+-                  >
+-                    {canonicalVariantChips.length > 0 && (
+-                      <div className="flex flex-wrap gap-1">{canonicalVariantChips.map(renderVariantChip)}</div>
+-                    )}
+-                    {variantFamilyGroups.map((group) => (
+-                      <div key={group.key}>
+-                        <h3 className="px-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+-                          {group.title}
+-                        </h3>
+-                        <div className="flex flex-wrap gap-1">{group.variants.map(renderVariantChip)}</div>
+-                      </div>
+-                    ))}
+-                  </div>
+-                  {variantDetailVariant && variantDetailPosition && (
+-                    <VariantDetailsCard variant={variantDetailVariant} position={variantDetailPosition} />
+-                  )}
+-                </>
+-              )}
+-            </>
+-          )}
++          {readerChatHost === undefined && variantControls}
+ 
+           <div className="mb-3 flex justify-end">
+             <button
+@@ -2424,7 +2432,9 @@
+ 
+           <div
+             ref={followContainerRef}
+-            className="max-h-[400px] sm:max-h-[500px] overflow-y-auto space-y-2 sm:space-y-3"
++            data-reader-native-transcript-scroll={readerChatHost !== undefined ? '' : undefined}
++            className={'max-h-[400px] sm:max-h-[500px] overflow-y-auto space-y-2 sm:space-y-3' +
++              (readerChatHost !== undefined ? ' xl:max-h-[min(36vh,25rem)]' : '')}
+           >
+ 
+             {editingSegments ? (
+@@ -2641,13 +2651,15 @@
+               <div className="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                 <p className="font-semibold text-gray-700 dark:text-gray-200">Сегменты транскрипта недоступны</p>
+                 <p className="mt-1">
+-                  В этом варианте нет текста. Выберите другой вариант в списке выше
++                  В этом варианте нет текста. Выберите другой вариант в списке
+                   {bestWordfulVariant ? ` — например, ${variantLabel(bestWordfulVariant)}` : ''}.
+                 </p>
+               </div>
+             )}
+           </div>
+ 
++          {readerChatHost !== undefined && variantControls && <div className="mt-3">{variantControls}</div>}
++
+           {/*
+            * Everything below is ASR-operator machinery: retranscription,
+            * the speaker-name editor, activating a non-canonical variant, the
+--- a/src/pages/__tests__/PostDetailPage.test.tsx
++++ b/src/pages/__tests__/PostDetailPage.test.tsx
+@@ -151,6 +151,39 @@
+     localStorage.clear();
+   });
+ 
++
++  it('puts the single pilot video beside the native follower, respecting the reader’s disabled word-follow preference', async () => {
++    mockUseParams.mockReturnValue({ id: '1212' });
++    localStorage.setItem('boosty-transcript-follow', 'off');
++    const sha = 'cccc3333';
++    mockPostOnly({
++      id: 1212,
++      boosty_id: '6df5bb3c-3c4c-480c-bf90-528fd614d7d6',
++      author_slug: 'm0rtymerr',
++      subscription_level: 'free',
++      has_access: true,
++      is_deleted: false,
++      content_html: '<p>Intro stays here</p><video src="/media/cccc3333" controls></video>',
++      media: [videoMediaFile(sha, 1)],
++      transcripts: [transcriptFor(sha, 1)],
++    });
++    const { container } = renderWithProviders(<PostDetailPage />);
++    const follow = await screen.findByRole('switch', { name: 'Следовать за видео' });
++    const grid = container.querySelector('[data-reader-playback]')!;
++    const left = grid.querySelector('[data-reader-native-video]')!;
++    const right = grid.querySelector('[data-reader-transcript-rail]')!;
++    expect(grid).toHaveClass('grid');
++    expect(grid.className).toContain('xl:grid-cols-');
++    expect(left.querySelector('video')).toBe(container.querySelector('video[src="/media/cccc3333"]'));
++    expect(container.querySelectorAll('video[src="/media/cccc3333"]')).toHaveLength(1);
++    expect(right).toContainElement(follow);
++    expect(left).toContainElement(screen.getByRole('button', { name: 'Спросить по записи' }));
++    expect(right.querySelector('[data-reader-native-transcript-scroll]')).toBeInTheDocument();
++    expect(right.querySelector('[data-word]')).toBeInTheDocument();
++    expect(screen.getByText('Intro stays here')).toBeInTheDocument();
++    expect(mockedApiGet.mock.calls.some(([url]) => url.includes('/words?'))).toBe(false);
++  });
++
+   afterEach(async () => {
+     // TranscriptViewer's follow-active effect bubbles into PostDetailPage's
+     // followShas state, which mounts useStickyMedia's own IntersectionObserver

@@ -1,0 +1,318 @@
+[
+  {
+    "n": 1,
+    "at": "2026-12-17T14:48:14+03:00",
+    "q": "Сравни, где оба автора обсуждают накрутку опыта",
+    "expected": [
+      "A1207",
+      "B0405"
+    ],
+    "allowed": [
+      "A1207",
+      "B0405"
+    ],
+    "fault": "",
+    "ok": true,
+    "model_called": true,
+    "status": "generated",
+    "answer": "У Антона Назарова тема накрутки опыта раскрывается через спор, у второго автора — через предостережение.",
+    "sources": [
+      {
+        "id": "A1207",
+        "author": "Антон Назаров",
+        "post": "Дедовщина в IT",
+        "url": "https://boosty.to/m0rtymerr/posts/6df5bb3c-3c4c-480c-bf90-528fd614d7d6",
+        "ts": "12:07",
+        "video": "",
+        "title": "Спор о накрутке опыта",
+        "aliases": "стаж резюме"
+      },
+      {
+        "id": "B0405",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "04:05",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=245",
+        "title": "Предупреждение о накрутке опыта",
+        "aliases": "стаж резюме"
+      }
+    ],
+    "ms": 6746.133,
+    "error": ""
+  },
+  {
+    "n": 2,
+    "at": "2026-12-17T14:48:20+03:00",
+    "q": "Что рассказать о себе?",
+    "expected": [
+      "B0525"
+    ],
+    "allowed": [
+      "B0525",
+      "B1050"
+    ],
+    "fault": "",
+    "ok": true,
+    "model_called": true,
+    "status": "generated",
+    "answer": "Одна глава посвящена содержанию рассказа о себе, другая — вопросам, которые помогут его раскрыть.",
+    "sources": [
+      {
+        "id": "B0525",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "05:25",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=325",
+        "title": "Что рассказать о себе",
+        "aliases": "самопрезентация знакомство представиться"
+      },
+      {
+        "id": "B1050",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "10:50",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=650",
+        "title": "Какие вопросы раскрыть в рассказе о себе",
+        "aliases": "самопрезентация"
+      }
+    ],
+    "ms": 6493.483,
+    "error": ""
+  },
+  {
+    "n": 3,
+    "at": "2026-12-17T14:48:27+03:00",
+    "q": "Где обсуждают софт скиллы?",
+    "expected": [
+      "A0512"
+    ],
+    "allowed": [
+      "A0512"
+    ],
+    "fault": "",
+    "ok": true,
+    "model_called": true,
+    "status": "generated",
+    "answer": "Обсуждается критика тезиса о ненужности мягких навыков.",
+    "sources": [
+      {
+        "id": "A0512",
+        "author": "Антон Назаров",
+        "post": "Дедовщина в IT",
+        "url": "https://boosty.to/m0rtymerr/posts/6df5bb3c-3c4c-480c-bf90-528fd614d7d6",
+        "ts": "05:12",
+        "video": "",
+        "title": "Критика тезиса о ненужности мягких навыков",
+        "aliases": "софт скиллы soft skills общение коммуникация"
+      }
+    ],
+    "ms": 5674.109,
+    "error": ""
+  },
+  {
+    "n": 4,
+    "at": "2026-12-17T14:48:32+03:00",
+    "q": "Воронки найма",
+    "expected": [
+      "B1216"
+    ],
+    "allowed": [
+      "B1216"
+    ],
+    "fault": "",
+    "ok": true,
+    "model_called": true,
+    "status": "generated",
+    "answer": "Глава посвящена устройству воронок найма.",
+    "sources": [
+      {
+        "id": "B1216",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "12:16",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=736",
+        "title": "Как устроены воронки найма",
+        "aliases": "этапы отбора"
+      }
+    ],
+    "ms": 5636.041,
+    "error": ""
+  },
+  {
+    "n": 5,
+    "at": "2026-12-17T14:48:38+03:00",
+    "q": "Мотивация для продукта",
+    "expected": [
+      "B2034"
+    ],
+    "allowed": [
+      "B2034"
+    ],
+    "fault": "",
+    "ok": true,
+    "model_called": true,
+    "status": "generated",
+    "answer": "Глава посвящена мотивации в продуктовой компании.",
+    "sources": [
+      {
+        "id": "B2034",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "20:34",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=1234",
+        "title": "Мотивация для продуктовой компании",
+        "aliases": "продукт"
+      }
+    ],
+    "ms": 6092.975,
+    "error": ""
+  },
+  {
+    "n": 6,
+    "at": "2026-12-17T14:48:44+03:00",
+    "q": "Где спорят про фреймворки?",
+    "expected": [
+      "A0343"
+    ],
+    "allowed": [
+      "A0343"
+    ],
+    "fault": "",
+    "ok": true,
+    "model_called": true,
+    "status": "generated",
+    "answer": "В главе о споре между использованием фреймворков и разработкой собственных решений.",
+    "sources": [
+      {
+        "id": "A0343",
+        "author": "Антон Назаров",
+        "post": "Дедовщина в IT",
+        "url": "https://boosty.to/m0rtymerr/posts/6df5bb3c-3c4c-480c-bf90-528fd614d7d6",
+        "ts": "03:43",
+        "video": "",
+        "title": "Спор о фреймворках и собственных решениях",
+        "aliases": "код разработка библиотека"
+      }
+    ],
+    "ms": 7174.037,
+    "error": ""
+  },
+  {
+    "n": 7,
+    "at": "2026-12-17T14:48:51+03:00",
+    "q": "Точная цитата про стаж",
+    "expected": [],
+    "allowed": [],
+    "fault": "",
+    "ok": true,
+    "model_called": false,
+    "status": "abstain",
+    "answer": "В открытых главах нет подтверждения. Уточните тему или проверьте запись.",
+    "sources": [],
+    "ms": 0.16,
+    "error": ""
+  },
+  {
+    "n": 8,
+    "at": "2026-12-17T14:48:51+03:00",
+    "q": "Как посадить картофель?",
+    "expected": [],
+    "allowed": [],
+    "fault": "",
+    "ok": true,
+    "model_called": false,
+    "status": "abstain",
+    "answer": "В открытых главах нет подтверждения. Уточните тему или проверьте запись.",
+    "sources": [],
+    "ms": 0.04,
+    "error": ""
+  },
+  {
+    "n": 9,
+    "at": "2026-12-17T14:48:51+03:00",
+    "q": "Сравни, где оба автора обсуждают накрутку опыта",
+    "expected": [
+      "A1207",
+      "B0405"
+    ],
+    "allowed": [
+      "A1207",
+      "B0405"
+    ],
+    "fault": "broken",
+    "ok": true,
+    "model_called": true,
+    "status": "fallback",
+    "answer": "Модель недоступна или ответ не прошёл проверку. Показаны совпадения поиска.",
+    "sources": [
+      {
+        "id": "A1207",
+        "author": "Антон Назаров",
+        "post": "Дедовщина в IT",
+        "url": "https://boosty.to/m0rtymerr/posts/6df5bb3c-3c4c-480c-bf90-528fd614d7d6",
+        "ts": "12:07",
+        "video": "",
+        "title": "Спор о накрутке опыта",
+        "aliases": "стаж резюме"
+      },
+      {
+        "id": "B0405",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "04:05",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=245",
+        "title": "Предупреждение о накрутке опыта",
+        "aliases": "стаж резюме"
+      }
+    ],
+    "ms": 0.154,
+    "error": "TimeoutError"
+  },
+  {
+    "n": 10,
+    "at": "2026-12-17T14:48:51+03:00",
+    "q": "Что рассказать о себе?",
+    "expected": [
+      "B0525"
+    ],
+    "allowed": [
+      "B0525",
+      "B1050"
+    ],
+    "fault": "invalid",
+    "ok": true,
+    "model_called": true,
+    "status": "fallback",
+    "answer": "Модель недоступна или ответ не прошёл проверку. Показаны совпадения поиска.",
+    "sources": [
+      {
+        "id": "B0525",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "05:25",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=325",
+        "title": "Что рассказать о себе",
+        "aliases": "самопрезентация знакомство представиться"
+      },
+      {
+        "id": "B1050",
+        "author": "прорвемся дальше",
+        "post": "Как продать себя дорого и получить оффер?",
+        "url": "https://boosty.to/iosgetthrough/posts/3de421e0-774b-418b-9c8e-7486b7ef07cc",
+        "ts": "10:50",
+        "video": "https://youtu.be/u9P5zrMZvqw?t=650",
+        "title": "Какие вопросы раскрыть в рассказе о себе",
+        "aliases": "самопрезентация"
+      }
+    ],
+    "ms": 0.05,
+    "error": "ValueError"
+  }
+]

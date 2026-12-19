@@ -1,0 +1,43 @@
+python3 -X utf8 -B App/test_incident_journal.py
+/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 400: 'Bad Request'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.128s
+
+OK
+
+python3 -X utf8 -B App/test_dialog.py
+/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 410: 'Gone'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 400: 'Bad Request'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+......
+----------------------------------------------------------------------
+Ran 8 tests in 0.955s
+
+OK
+
+python3 -X utf8 -B App/test_triage_ai.py
+../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 400: 'Bad Request'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 409: 'Conflict'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+....
+----------------------------------------------------------------------
+Ran 6 tests in 0.121s
+
+OK
+
+python3 -X utf8 -B App/test_audit.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.008s
+
+OK
+
+node App/test_incident_journal_ui.mjs
+UI: реальный файл → таймлайн → обоснование → подтверждение, без вызова модели.
+
+Декодирование 02_A12_Журнал.mp4: OK
+Декодирование 01_Qwen_Реферальный_найм_2026.mp4: OK

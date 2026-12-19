@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boosty Archive · разбор журнала</title>
+<style>
+:root{color-scheme:light;--ink:#152e29;--muted:#45605a;--line:#d8e4dd;--accent:#12624f;--paper:#fff;--bg:#eef4ef}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.48 system-ui,-apple-system,sans-serif}.wrap{max-width:1110px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+header{background:#102f28;color:#fff}header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:67px;gap:8px;padding-block:12px}header strong{font-size:20px}header span,header a{color:#d1e9dc;font-size:15px;text-underline-offset:4px}
+main{padding-block:24px 35px}h1,h2,p{margin:0}h1{font-size:clamp(31px,5vw,48px);letter-spacing:-.041em;line-height:1.12;margin:9px 0 8px}h2{font-size:clamp(21px,2.7vw,28px);letter-spacing:-.025em;line-height:1.24} .lead{color:var(--muted);max-width:700px}
+.brand{display:inline-flex;align-items:center;gap:8px;color:#174f44;font-size:13px;background:#dceee4;border:1px solid #c9e1d5;border-radius:30px;padding:4px 11px;font-weight:720}
+.panels{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(225px,0.9fr);gap:15px;align-items:start;margin-top:19px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(15px,2.25vw,23px)}
+.kicker{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:5px}.stack{margin-top:14px}.note{color:var(--muted);font-size:14px;line-height:1.4;margin-top:8px}
+.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+button{border:1px solid #9aafa4;border-radius:9px;min-height:44px;background:#fff;color:var(--ink);font:inherit;font-weight:700;padding:8px 15px;cursor:pointer;text-align:left}
+button.main{background:var(--accent);border-color:var(--accent);color:white}button:hover:not(:disabled){filter:brightness(.93)}button:disabled{opacity:.65;cursor:wait}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #237861;outline-offset:3px}
+ol{margin:10px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}li{display:grid;grid-template-columns:100px 1fr;gap:9px;padding:7px 4px;border-bottom:1px solid var(--line)}li time{font:700 15px/1.5 ui-monospace,monospace}.rowcode{font-size:13px;color:var(--muted);font-weight:650;margin-left:7px}.rowlabel{font-weight:630}li.first{background:#e3f1e9}
+.result{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}.result h2{margin:7px 0}.mark{display:inline-block;border-radius:6px;padding:3px 8px;background:#dff2e6;font-weight:700;font-size:13px;color:#1a523f}.fallback{background:#f8ead4;color:#703d14}
+aside h2{font-size:19px}aside dl{margin:8px 0 0}aside dt{font-size:13px;font-weight:700;color:var(--muted);margin-top:9px}aside dd{margin:3px 0 0}
+details{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:9px}summary{cursor:pointer}.result .note{max-width:610px}.done{font-weight:700;padding:7px 11px;border-radius:8px;background:#e1f0e8;color:#154a3a}
+@media(max-width:720px){.panels{grid-template-columns:1fr}.btns button{width:100%}li{grid-template-columns:85px 1fr}}
+</style></head>
+<body>
+<header><div class="wrap"><strong>Boosty Archive <span>· Помощник оператора</span></strong><a href="/triage-ai">К простому примеру A12</a></div></header>
+<main class="wrap">
+<span class="brand">Учебный инцидент · рабочий архив не подключён</span>
+<h1>Синхронизация не завершилась</h1>
+<p class="lead">Помощник сам проверит журнал этого запуска и покажет, что случилось первым.</p>
+<div class="panels">
+<section class="panel" aria-label="Проверка журнала">
+<div id="opening"><p class="kicker">Новая карточка</p><h2>Сбой без установленной причины</h2>
+<p class="note">Пока известен только факт сбоя. Результат проверки появится ниже.</p>
+<div class="btns"><button id="start" class="main" type="button" disabled>Проверить журнал</button></div>
+<p class="note" id="mode">Определяю режим…</p></div>
+<div id="work" aria-live="polite"></div>
+</section>
+<aside class="panel" aria-label="Границы проверки">
+<h2>Какую попытку проверяем</h2><dl><dt>Запуск</dt><dd>TRAIN-204</dd><dt>Попытка</dt><dd>№ 1</dd><dt>Доступ агента</dt><dd>Только чтение учебного журнала</dd>
+<dt>Результат</dt><dd id="status">Проверка не начата</dd></dl>
+<p class="note">Помощник не запускает повтор и не меняет архив.</p>
+</aside>
+</div></main>
+<script>
+const el=id=>document.getElementById(id),out=el('work')
+const names={START:'Синхронизация началась',AUTH_DENIED:'Отказ в доступе',TIMEOUT:'Таймаут'}
+const add=(p,tag,t='',cls='')=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;p.append(n);return n}
+const focus=n=>{n.setAttribute('tabindex','-1');n.focus()}
+async function post(action,payload){const r=await fetch('/incident-journal/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+ if(!r.ok) {const b=await r.json().catch(()=>({}));throw Error(b.error||'request_failed')}return r.json()}
+const name=e=>names[e.code]||e.code
+const time=e=>e.utc.slice(11,19)
+function trace(p,r){
+ const d=add(p,'details')
+ add(d,'summary','Детали чтения журнала')
+ add(d,'p','Открыт файл incident_fixture.json. SHA-256: '+r.fixture_sha256)
+ add(d,'p','Обработан запуск '+r.case+', попытка '+r.attempt+'. Выбор инструмента: '+({model:'ответ модели',fallback:'резервные правила',rules:'правило без модели'}[r.tool_selection])+'.')
+}
+async function run(){
+ el('opening').hidden=true;out.replaceChildren();el('status').textContent='Проверяется'
+ focus(add(out,'h2','Открываю журнал этой попытки…'))
+ let read,analysis,block
+ try{
+  read=await post('read',{case:'TRAIN-204'})
+  out.replaceChildren()
+  add(out,'p','Журнал прочитан','mark');add(out,'h2','События по времени','stack')
+  add(out,'p',{model:'Модель выбрала чтение журнала.',fallback:'Модель не подтвердила инструмент. Журнал открыли по правилу.',rules:'Журнал открыт по правилу, без модели.'}[read.tool_selection],'note')
+  add(out,'p','Прочитано '+read.input_count+' записей. К этой попытке относятся '+read.events.length+'. Время UTC.','note')
+  const list=add(out,'ol')
+  const rows={}
+  for(const e of read.events){
+   const row=add(list,'li');rows[e.id]=row;add(row,'time',time(e))
+   const detail=add(row,'span');add(detail,'span',name(e),'rowlabel');add(detail,'span',e.id,'rowcode')
+  }
+  trace(out,read)
+  block=add(out,'div','','result')
+  add(block,'p','Сравниваю отметки об ошибках…','note')
+  analysis=await post('finish',{token:read.token})
+  block.replaceChildren()
+  rows[analysis.earlier.id].className='first'
+  const status={model:'Вывод модели проверен по журналу',fallback:'Вывод по правилам: ответ модели не принят',rules:'Вывод по правилам, без модели'}[analysis.source]
+  add(block,'p',status,analysis.source==='fallback'?'mark fallback':'mark')
+  const h=add(block,'h2',name(analysis.earlier)+' — на '+analysis.elapsed_seconds+' секунд раньше')
+  add(block,'p',time(analysis.earlier)+' · '+analysis.earlier.id+' → '+time(analysis.later)+' · '+analysis.later.id+'. Порядок событий не доказывает причину сбоя.','note')
+  add(block,'p',analysis.next_check==='review_access'?'Сначала проверьте доступ к источнику.':'Сначала проверьте этап ожидания.')
+  if(analysis.model){const dt=add(block,'details');add(dt,'summary','ID модели из ответа шлюза');add(dt,'p',analysis.model)}
+  el('status').textContent='Порядок событий установлен'
+  const group=add(block,'div','','btns')
+  async function decide(decision){
+   for(const b of group.querySelectorAll('button'))b.disabled=true
+   try{
+    const result=await post('ack',{token:read.token,decision})
+    group.replaceChildren()
+    const label=result.decision==='confirm'?'Вывод принят':'Отмечено для проверки'
+    el('status').textContent=label
+    focus(add(group,'p',label+'. В архиве ничего не меняли.','done'))
+   }catch{group.replaceChildren();add(group,'p','Решение не сохранено. Откройте карточку заново.','note')}
+  }
+  const agree=add(group,'button','Принять вывод','main');agree.onclick=()=>decide('confirm')
+  const check=add(group,'button','Отметить для проверки');check.onclick=()=>decide('review')
+  focus(h)
+ }catch(e){
+  el('status').textContent='Разбор остановлен без вывода'
+  const dest=block||out;dest.replaceChildren()
+  focus(add(dest,'h2','Порядок событий не установлен'))
+  add(dest,'p',e.message==='journal_unavailable'?'Журнал недоступен или в нём нет однозначного порядка.':'Не удалось закончить проверку. В архиве ничего не меняли.','note')
+ }
+}
+el('start').onclick=run
+fetch('/incident-journal/manifest').then(r=>r.json()).then(m=>{el('mode').textContent=m.mode==='model'?'ИИ включён. Он читает только эту учебную карточку.':'В этом запуске сработают правила, без модели.';el('start').disabled=false}).catch(()=>{el('mode').textContent='Не удалось открыть карточку.'})
+</script></body></html>

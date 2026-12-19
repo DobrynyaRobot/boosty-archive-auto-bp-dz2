@@ -1,0 +1,7 @@
+[
+{"id":"J-104","run":"TRAIN-204","attempt":1,"utc":"2026-12-19T09:14:32Z","stage":"Ожидание ответа","code":"TIMEOUT"},
+{"id":"J-100","run":"TRAIN-199","attempt":1,"utc":"2026-12-19T09:13:01Z","stage":"Ожидание ответа","code":"TIMEOUT"},
+{"id":"J-103","run":"TRAIN-204","attempt":1,"utc":"2026-12-19T09:14:07Z","stage":"Вход в источник","code":"AUTH_DENIED"},
+{"id":"J-107","run":"TRAIN-204","attempt":2,"utc":"2026-12-19T09:14:55Z","stage":"Ожидание ответа","code":"TIMEOUT"},
+{"id":"J-102","run":"TRAIN-204","attempt":1,"utc":"2026-12-19T09:14:00Z","stage":"Начало синхронизации","code":"START"}
+]

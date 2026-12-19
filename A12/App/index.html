@@ -1,0 +1,71 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Boosty Archive · Поиск</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#142f32;font:17px/1.4 Arial}main,nav{max-width:1110px;margin:auto;padding:0 26px}header{background:#123537;color:white}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{min-height:68px;padding-block:8px}nav b{font-size:23px;letter-spacing:-.7px}nav b i{color:#ffac70;font-style:normal}nav a{color:white;margin-left:auto}a{color:#00665d;text-underline-offset:4px}small,.sub{color:#496360;font-size:15px}h1{font-size:38px;letter-spacing:-1.3px;margin:26px 0 12px}button,select,input{border:1px solid #ced7d3;font:inherit;background:white;border-radius:9px;padding:11px 14px;color:inherit;cursor:pointer}input{cursor:text;flex:1;min-width:230px;font-size:19px;padding:16px}button:hover{border-color:#00776b;background:#e2f2ed}.go,.go:hover{background:#09695e;color:white;font-weight:bold;padding:16px 27px}button:disabled{opacity:.55}#picks button{font-size:15px;padding:7px 12px;border-radius:22px}#picks{margin:12px 0 18px}section{border-top:1px solid #c7d3cc;margin:18px 0;padding-top:18px}h2{font-size:25px;font-weight:500;line-height:1.26;margin:12px 0 18px;max-width:990px}.tag{font-size:14px;letter-spacing:1px;font-weight:bold;color:#006a60;text-transform:uppercase}article{background:white;border-radius:12px;padding:20px;border:1px solid #dce4de}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:15px}article b{font-size:20px}article em{color:#a9410a;font:bold 25px monospace;margin-right:10px}article p{margin:10px 0}article a{font-size:16px;margin-right:20px}#fb{margin:16px 0}summary{cursor:pointer}details{margin-bottom:12px}select{font-size:15px}#note{flex:1}#detail{padding:14px;background:#edf1ea;margin-top:12px}
+</style>
+<header><nav><b>Boosty <i>Archive</i></b> &nbsp; / &nbsp; Поиск по главам <a href="/dashboard">Мониторинг ↗</a><a href="/triage">Разбор сбоя A12 ↗</a></nav></header>
+<main><h1>Где об этом говорили?</h1>
+<form class="row"><input required id="q" maxlength="240" aria-label="Запрос" placeholder="Введите тему или выберите пример"><button class="go">Найти</button></form>
+<div id="picks" class="row"></div><small style="display:block;margin-bottom:10px">ABP-19.2 · Поиск по открытому каталогу. Если тема слишком общая, помощник предложит уточнить её.</small>
+<div class="row"><select id="scope" aria-label="Автор"><option value="">Оба автора</option><option value="A">Антон Назаров</option><option value="B">прорвемся дальше</option></select>
+<select id="mode" aria-label="Режим"><option value="offline">Локальный поиск</option><option value="live">GPT-6.3 Astra · онлайн</option><option value="replay">Повтор контрольного прогона</option></select>
+<small id="note"></small></div>
+<section id="result" aria-live="polite"></section>
+<small>17 глав из двух открытых постов Boosty · Пересказ оглавлений, без расшифровки речи. Время указано по публикациям.</small></main>
+<script>
+const el=id=>document.getElementById(id),put=(parent,tag,t)=>{let n=document.createElement(tag);n.textContent=t;parent.append(n);return n}
+const samples=['Сравни, где оба автора обсуждают накрутку опыта','Что рассказать о себе?','Где обсуждают софт скиллы?','Точная цитата про стаж','Как посадить картофель?','Где говорили про навыки?']
+const call=async(path,data)=>{let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw Error(String(r.status));return r.json()}
+const form=document.querySelector('form'),res=el('result')
+samples.forEach((s,i)=>put(el('picks'),'button',['Сравнить авторов','Самопрезентация','Soft skills','Запрос цитаты','Вне архива','Общий вопрос'][i]).onclick=()=>{el('q').value=s;form.requestSubmit()})
+el('mode').onchange=()=>{el('note').textContent={offline:'Поиск по словам и синонимам. Без сети.',live:'GPT получает главы и тему из открытого словаря либо готовый пример.',replay:'Записанные ответы для готовых вопросов без фильтра. Иначе — локальный поиск.',simulation:'Учебный таймаут. Сеть и модель не используются.'}[el('mode').value]}
+el('mode').onchange()
+fetch('/demo-config').then(r=>r.json()).then(c=>{
+ if(c.simulate){const o=put(el('mode'),'option','Имитация таймаута');o.value='simulation'}
+}).catch(()=>{})
+el('q').addEventListener('input',()=>{if(res.children.length)res.textContent='Запрос изменён. Нажмите «Найти».'})
+for(let id of ['mode','scope'])el(id).addEventListener('change',()=>{
+ if(res.children.length)res.textContent='Параметры изменены. Нажмите «Найти».'
+})
+form.onsubmit=e=>{
+ e.preventDefault()
+ return search({q:el('q').value.trim(),mode:el('mode').value,scope:el('scope').value})
+}
+async function search(d,choice=null){
+if(!d.q){res.textContent='Введите тему поиска.';return}
+res.textContent='Ищу совпадения…';let controls=document.querySelectorAll('button,input,select');controls.forEach(n=>n.disabled=true)
+try{let r=await (choice?call('clarify',{token:choice.token,choice:choice.choice}):call('ask',d));res.replaceChildren()
+if(r.status==='clarify'){
+ put(res,'div','Проверка без GPT / Уточнение темы').className='tag'
+ put(res,'h2',r.answer)
+ let group=put(res,'div','');group.id='choices';group.className='row'
+ for(let o of r.choices)put(group,'button',o.label).onclick=()=>search(d,{token:r.clarify_id,choice:o.id,label:o.label})
+ group.querySelector('button')?.focus()
+ return
+}
+if(choice)put(res,'p','Ты выбрал: '+choice.label).className='sub'
+let badge=r.mode!==d.mode?(d.scope?'Повтор недоступен с фильтром · локально':'Нет записи · локально'):r.route==='rules'?'Проверка без GPT':{replay:'Запись проверки · время исходного прогона',live:'Новый запрос',offline:'Локально',simulation:'Имитация таймаута (без вызова модели)'}[r.mode]
+put(res,'div',badge+'   /   '+({found:'Поиск',generated:'GPT-6.3 Astra',fallback:'Резервный поиск',abstain:'Недостаточно данных'}[r.status])+'   ·   '+(r.ms<1?'<1 мс':r.ms<1000?Math.round(r.ms)+' мс':(r.ms/1000).toFixed(1)+' с')).className='tag'
+put(res,'h2',r.answer)
+if(r.status==='generated')put(res,'small',r.route==='replay'?'Запись старого ответа: автоматически проверялись формат и ID, а не смысл.':'Модель отобрала главы; карточки взяты из каталога. Сверьте их с постом.').style.cssText='display:block;margin-bottom:10px'
+let cards=put(res,'div','');cards.id='cards'
+for(let s of r.sources){
+let c=put(cards,'article','');put(c,'em',s.ts);put(c,'b',s.author);put(c,'p',s.title);put(c,'p',s.post).className='sub'
+for(let [title,url] of [['Пост Boosty ↗',s.url],['Видео с этой минуты ↗',s.video]])if(url){let a=put(c,'a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+let details=put(c,'details','');details.style.marginTop='12px';put(details,'summary','Данные каталога');put(details,'small',s.id+' · '+s.ts+' · '+s.url.split('/posts/')[0]+' · '+s.title)}
+let fb=put(res,'div','');fb.id='fb';fb.className='row'
+let votes=put(fb,'div','');votes.className='row'
+let problem=put(fb,'small','');problem.setAttribute('role','alert')
+for(let [v,t] of [['ok','Подтверждаю'],['review','Нужна проверка']])put(votes,'button',t).onclick=async()=>{
+ const buttons=votes.querySelectorAll('button')
+ buttons.forEach(b=>b.disabled=true);problem.textContent=''
+ try{
+   await call('feedback',{id:r.id,value:v})
+   votes.textContent=v==='ok'?'Подтверждение сохранено в последних 100 событиях сеанса.':'В журнале сеанса отмечена необходимость проверки.'
+ }catch(err){
+   problem.textContent=err.message==='410'?'Событие уже удалено из журнала. Повторите поиск.':'Отметка не сохранена. Проверьте связь и повторите.'
+   buttons.forEach(b=>b.disabled=false)
+ }
+}
+if(r.sources.some(s=>s.id[0]==='A')&&r.sources.some(s=>s.id[0]==='B')&&!d.scope)put(fb,'button','Только «прорвемся дальше»').onclick=()=>{el('q').value=d.q;el('scope').value='B';form.requestSubmit()}
+}catch(err){res.textContent=err.message==='410'?'Уточнение устарело. Снова нажмите «Найти».':err.message==='409'?'Уже выполняется другой запрос. Повторите чуть позже.':'Запрос не выполнен. Проверьте локальный сервис и повторите.'}finally{controls.forEach(n=>n.disabled=false)}}
+</script></html>

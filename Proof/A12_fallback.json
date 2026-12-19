@@ -1,0 +1,188 @@
+{
+  "started_utc": "2026-12-19T18:07:09+00:00",
+  "package_verification": {
+    "base_sha256": "2a9bf8e86aedec076d3fc4c34f64144d7c4374c79106d44f89b16e022ba11dff",
+    "overlay_sha256": "b93ef81ea9460ed3d669749aa72b15612a336e41537da7e19276dc98bbbe29cd",
+    "base_manifest_items_verified": 67,
+    "overlay_manifest_items_verified": 6,
+    "raw_fixture_sha256": "118ecba77f03ac08ac916be5d84a084ef767288aeeb71cdecc63900adfd856a0",
+    "source_file_ids_in_unsorted_order": [
+      "J-104",
+      "J-100",
+      "J-103",
+      "J-107",
+      "J-102"
+    ],
+    "expected_sorted_scoped_ids": [
+      "J-102",
+      "J-103",
+      "J-104"
+    ],
+    "verified_browser_event_time_difference_seconds": 25
+  },
+  "bridge": {
+    "gateway_canonical_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+    "max_tokens_each": 384,
+    "post_budget": 2,
+    "synthetic_envelopes": {
+      "43dc2f45efc6af202cb05871a001178a6171fa6e4fa8d416b0ef832f05c0a02b": "select_tool",
+      "9e1f9ffeb4a6034c9c6698e7100b478d4b69f5b9bb76107e33fb29d87164abf6": "interpret_journal"
+    },
+    "derived_bridge_hashes": {
+      "journal_flash_runner": "5f759305cbee6df00e2d261de8bfba67c02ab28f7885418c0d0bae38e78f1531",
+      "remote_runtime.py": "6c1e1576cb0058b04f85f1706084e24a95f93c802e1fe62e4cd9a384a19230a4"
+    }
+  },
+  "case": "TRAIN-204",
+  "post_count_max": 2,
+  "operator_and_cursor": "Real current Chrome viewport, pointer rendering follows trusted automation events, not asserted to be manual. No staged responses, no editing of the synthetic fixture, no production archive access or actions.",
+  "visible_complete_model_trace": false,
+  "tool_phase_http_trace": [
+    {
+      "stage": "read",
+      "http": 200,
+      "case": "TRAIN-204",
+      "archive_actions": 0,
+      "tool": "read_incident_journal",
+      "attempt": 1,
+      "fixture_sha256": "118ecba77f03ac08ac916be5d84a084ef767288aeeb71cdecc63900adfd856a0",
+      "input_count": 5,
+      "scoped_events": [
+        {
+          "id": "J-102",
+          "code": "START",
+          "utc": "2026-12-19T09:14:00Z"
+        },
+        {
+          "id": "J-103",
+          "code": "AUTH_DENIED",
+          "utc": "2026-12-19T09:14:07Z"
+        },
+        {
+          "id": "J-104",
+          "code": "TIMEOUT",
+          "utc": "2026-12-19T09:14:32Z"
+        }
+      ],
+      "tool_selection": "model"
+    },
+    {
+      "stage": "finish",
+      "http": 200,
+      "case": "TRAIN-204",
+      "archive_actions": 0,
+      "earlier": {
+        "id": "J-103",
+        "code": "AUTH_DENIED",
+        "utc": "2026-12-19T09:14:07Z"
+      },
+      "later": {
+        "id": "J-104",
+        "code": "TIMEOUT",
+        "utc": "2026-12-19T09:14:32Z"
+      },
+      "next_check": "review_access",
+      "source": "fallback",
+      "elapsed_seconds": 25,
+      "model": null
+    }
+  ],
+  "app_visible_result": {
+    "journalRead": true,
+    "shownEvents": [
+      {
+        "id": "J-102",
+        "time": "09:14:00",
+        "isFirstFailure": false
+      },
+      {
+        "id": "J-103",
+        "time": "09:14:07",
+        "isFirstFailure": true
+      },
+      {
+        "id": "J-104",
+        "time": "09:14:32",
+        "isFirstFailure": false
+      }
+    ],
+    "hasAccessFirst": true,
+    "explainsNotCausality": true
+  },
+  "app_actual_tool_read_verified": true,
+  "app_finding_verified": true,
+  "actual_model_phases_verified": false,
+  "blocked_after_visible_fallback": true,
+  "pointer_audit": {
+    "trusted_move_events": 17,
+    "trusted_click_events": 1,
+    "visible_actions": [
+      {
+        "label": "Проверить журнал",
+        "x": 326,
+        "y": 383,
+        "elapsed_ms": 6612
+      }
+    ]
+  },
+  "own_app_exited": true,
+  "request_schedule": [
+    "select_tool",
+    "interpret_journal"
+  ],
+  "bridge_provider_rows": [
+    {
+      "version": "select_tool",
+      "code": "accepted",
+      "post_attempted": true,
+      "http_status": 200,
+      "response_model_matches": true,
+      "response_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "finish_reason": "stop",
+      "model_field_present": true,
+      "model_field_type": "string",
+      "ordinary_model_label": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "gateway_response_id": "chatcmpl-cmpl-67599258-b098-4b37-95a7-c0f4818616f7",
+      "content_chars": 63,
+      "tool_requested": "read_incident_journal"
+    },
+    {
+      "version": "interpret_journal",
+      "code": "journal_evidence_contract_rejected",
+      "post_attempted": true,
+      "http_status": 200,
+      "response_model_matches": true,
+      "response_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "finish_reason": "stop",
+      "model_field_present": true,
+      "model_field_type": "string",
+      "ordinary_model_label": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "gateway_response_id": "chatcmpl-cmpl-42fea557-2b4e-4e44-8b11-59a697ae21fe",
+      "content_chars": 72
+    }
+  ],
+  "real_model_posts": 2,
+  "complete_expected_story": false,
+  "video": {
+    "filename": "Boosty_Archive_DZ2_A12_Journal_Tool_Partial.mp4",
+    "sha256": "9e7a03d1087cf4c5e55ff6f7b034d670c634646bb01dc1f01b7d13d0112987f9",
+    "technical_verification": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1440,
+          "height": 1000
+        }
+      ],
+      "format": {
+        "duration": "13.200000",
+        "size": "281102"
+      }
+    }
+  },
+  "finished_utc": "2026-12-19T18:07:30+00:00",
+  "delivery_scope": "Verified actual model-selected tool and file read, assessment fallback; no operator acknowledgement in this take."
+}

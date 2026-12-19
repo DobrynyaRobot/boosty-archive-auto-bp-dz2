@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Разбор сбоя синхронизации · Boosty Archive</title>
+<style>
+:root{color-scheme:light;--ink:#172c2b;--muted:#405a55;--line:#dae3dd;--teal:#135f53;--warm:#fbf0df;--paper:#fff;--ground:#f1f5f0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 system-ui,-apple-system,sans-serif}
+.shell{max-width:1100px;margin:auto;padding-inline:clamp(18px,4vw,42px)}
+.top{background:#112f2b;color:#fff}.top .shell{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-block:12px}
+.brand{font-size:19px;font-weight:780;letter-spacing:-.02em}.brand span{color:#bce1d5;font-weight:550}.back{color:#f2fcf8;font-size:15px;text-underline-offset:4px}
+main.shell{padding-block:32px 40px}.tags{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;letter-spacing:.01em;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;border-radius:40px;border:1px solid var(--line);padding:5px 11px;background:white;font-size:13px;font-weight:670}.demo{background:#e1f0e9;border-color:#c7dfd4;color:#194f45}
+h1,h2,p{margin:0}h1{line-height:1.12;letter-spacing:-.045em;font-size:clamp(31px,5vw,49px);margin:12px 0 8px}h2{line-height:1.22;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em}.lede{color:var(--muted);max-width:700px}
+.steps{padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);margin:23px 0 18px;gap:8px}.steps li{font-size:13px;font-weight:680;padding:9px 11px;color:var(--muted);border-top:3px solid #cbd8d1}.steps li[aria-current=step]{color:#104e43;border-color:var(--teal);background:#e2efe9}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(220px,1fr);gap:19px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:clamp(16px,2.8vw,28px)}
+.overline{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:7px}
+.status{font-size:15px;color:var(--muted);margin:8px 0 0}
+.btns{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:18px}
+button{font:inherit;color:var(--ink);cursor:pointer;padding:10px 15px;border-radius:9px;border:1px solid #9eafa7;background:#fff;font-weight:650;min-height:44px;text-align:left}
+button:hover:not(:disabled){background:#eaf3ef}button.main{background:var(--teal);border-color:var(--teal);color:white}button.main:hover:not(:disabled){background:#0e4e46}button:disabled{opacity:.65;cursor:wait}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #23735e;outline-offset:3px}
+.q{font-size:18px;margin-top:12px}.note{font-size:14px;color:var(--muted);margin-top:10px}.result{margin-top:14px}.result h2{margin:6px 0 9px}
+.source{border-left:3px solid #93b9a7;background:#f4f8f5;padding:9px 12px;margin-top:11px;color:#30514a;font-size:15px}
+.source strong{display:block;font-size:13px;margin-bottom:2px}
+.alert{border-radius:8px;padding:9px 13px;margin-top:8px;background:var(--warm);color:#714317;font-weight:690;font-size:15px}
+.success{background:#e3f0e7;color:#194f45}.assurance{background:#eaf0ee;color:#314d45}
+.rail h2{font-size:19px}.rail dl{margin:14px 0 0}.rail dt{color:var(--muted);font-size:13px;font-weight:670;margin-top:12px}.rail dd{margin:2px 0 0;font-size:16px}.rail .note{border-top:1px solid var(--line);padding-top:13px;margin-top:15px}
+details{color:var(--muted);font-size:13px;margin-top:14px;overflow-wrap:anywhere}details summary{cursor:pointer}details p{margin-top:5px}
+footer.shell{color:var(--muted);font-size:13px;padding-bottom:26px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.top .shell{justify-content:flex-start}.back{margin-left:auto}.steps li{padding-inline:6px}.btns button{width:100%}}
+</style>
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand">Boosty <span>Archive</span></div><a class="back" href="/">← Поиск по главам</a></div></header>
+<main class="shell">
+<div class="tags"><span class="pill demo">Учебный сценарий</span><span>Помощник оператора · A12</span></div>
+<h1>Синхронизация остановилась</h1>
+<p class="lede">Выясните, что проверить в первую очередь. Помощник предложит план, но сам ничего не запустит.</p>
+<ol class="steps" aria-label="Этапы разбора"><li id="step1" aria-current="step">1. Обзор сбоя</li><li id="step2">2. Уточнение</li><li id="step3">3. Решение</li></ol>
+<div class="layout">
+<section class="panel" aria-label="Разбор случая">
+<div id="start">
+<p class="overline">Что произошло</p><h2>Задача не завершилась</h2>
+<p class="q">Есть два сигнала: ошибка доступа и таймаут. Пока непонятно, какой был первым.</p>
+<div class="btns"><button class="main" id="begin" type="button" disabled>Разобрать сбой</button></div>
+<p id="engine" class="note">Проверяю доступный режим…</p>
+</div>
+<div id="work" aria-live="polite" aria-atomic="false"></div>
+</section>
+<aside class="panel rail">
+<h2>Карточка инцидента</h2>
+<dl><dt>Сценарий</dt><dd>Сбой синхронизации</dd><dt>Данные</dt><dd>Учебная карточка, не рабочий архив</dd><dt>Известный порядок</dt><dd id="signal">Не указан</dd><dt>Решение</dt><dd id="decision-state">Ещё не принято</dd></dl>
+<p class="note">Действия в архиве не выполняются даже после принятия плана.</p>
+</aside>
+</div>
+</main>
+<footer class="shell">Прототип для ДЗ2. Запросы модели содержат только примеры из этой учебной карточки.</footer>
+<script>
+const el=id=>document.getElementById(id),out=el('work'),begin=el('begin')
+let useModel=false,epoch=0,previous=null,last='observe'
+const labels={observe:'Не указан',auth_first:'Сначала ошибка доступа',timeout_first:'Сначала таймаут'}
+function add(parent,tag,txt,cl=''){const n=document.createElement(tag);n.textContent=txt;n.className=cl;parent.append(n);return n}
+function state(n){for(let i=1;i<=3;i++){const k=el('step'+i);if(i===n)k.setAttribute('aria-current','step');else k.removeAttribute('aria-current')}}
+function button(group,txt,action,isPrimary=false){const b=add(group,'button',txt,isPrimary?'main':'');b.type='button';b.onclick=action;return b}
+function focus(node){node.setAttribute('tabindex','-1');node.focus()}
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok) throw Error();return r.json()}
+function choices(target){
+ const group=add(target,'div','','btns')
+ button(group,'Сначала ошибка доступа',()=>run('auth_first'))
+ button(group,'Сначала таймаут',()=>run('timeout_first'))
+ button(group,'Порядок неизвестен',()=>{epoch++;previous=null;el('signal').textContent=labels.observe;el('decision-state').textContent='Отложено';state(2);out.replaceChildren();const h=add(out,'h2','Разбор отложен');add(out,'p','Сверьте порядок событий в журнале. Пока плана нет.','q');button(add(out,'div','','btns'),'Начать заново',reset);focus(h)})
+}
+function reset(){epoch++;state(1);el('start').hidden=false;out.replaceChildren();el('signal').textContent=labels.observe;el('decision-state').textContent='Ещё не принято';begin.focus()}
+function trace(target,r){
+ const t=add(target,'details','')
+ add(t,'summary','Детали проверки')
+ add(t,'p','Карточка: '+r.case_id)
+ add(t,'p','Учебное правило: '+r.procedure)
+ if(r.verified_model)add(t,'p','ID из ответа шлюза: '+r.verified_model)
+ if(r.diagnosis)add(t,'p','Код результата: '+r.diagnosis)
+}
+async function run(version){
+ const current=++epoch; last=version
+ const old=previous
+ el('start').hidden=true
+ el('signal').textContent=labels[version]
+ el('decision-state').textContent='Ещё не принято'
+ state(2);out.replaceChildren()
+ const pending=add(out,'h2','Проверяю карточку…');focus(pending)
+ try{
+  const r=await post('/triage-ai-check',{version,model:useModel,supersedes:old})
+  if(current!==epoch)return
+  previous=r.decision_token||null
+  out.replaceChildren()
+  const badge={rules:'Ответ по правилам',local_model:'Ответ модели проверен',fallback:'Модель не ответила или ответ не прошёл проверку. Использованы правила.'}[r.path]
+  add(out,'p',badge,r.path==='fallback'?'alert':'pill demo')
+  const answer=add(out,'div','','result')
+  const h=add(answer,'h2',r.state==='review_plan'?'Что проверить сначала':'Нужен ещё один факт')
+  add(answer,'p',r.suggestion,'q')
+  for(const s of r.sources){const card=add(answer,'div','','source');add(card,'strong','Основание · '+s.id);add(card,'p',s.text)}
+  if(r.state==='review_plan'){
+   state(3);el('decision-state').textContent='Ждёт оператора'
+   add(answer,'p','Принятие плана не запускает повтор синхронизации.','note')
+   const group=add(answer,'div','','btns')
+   const decide=async(decision)=>{
+    for(const b of group.querySelectorAll('button'))b.disabled=true
+    try{
+     await post('/triage-ai-decision',{token:previous,version,decision})
+     previous=null;if(current!==epoch)return
+     group.replaceChildren()
+     const status=decision==='approve'?'План принят':'План отклонён'
+     el('decision-state').textContent=status
+     const done=add(group,'p',status+'. Действия не выполнялись.','alert '+(decision==='approve'?'success':'assurance'))
+     button(group,'Начать заново',reset);focus(done)
+    }catch{if(current===epoch){group.replaceChildren();add(group,'p','Решение не принято. Проверьте карточку заново.','alert');button(group,'Проверить снова',()=>run(version))}}
+   }
+   button(group,'Принять план',()=>decide('approve'),true)
+   button(group,'Отклонить план',()=>decide('decline'))
+   button(group,'Уточнить данные',()=>run('observe'))
+  } else if(version==='observe') { choices(answer) }
+  else {
+   el('decision-state').textContent='Отложено'
+   add(answer,'p','В учебной карточке нет данных об этапе. Разбор остановлен без плана.','alert assurance')
+   button(add(answer,'div','','btns'),'Начать заново',reset)
+  }
+  trace(answer,r)
+  focus(h)
+ }catch{if(current===epoch){out.replaceChildren();const h=add(out,'h2','Не удалось проверить карточку');add(out,'p','Ничего не изменилось. Повторите проверку или начните сначала.','alert');const g=add(out,'div','','btns');button(g,'Повторить',()=>run(last),true);button(g,'Начать заново',reset);focus(h)}}
+}
+begin.onclick=()=>run('observe')
+fetch('/triage-ai-status').then(r=>r.ok?r.json():Promise.reject()).then(x=>{useModel=x.enabled===true}).catch(()=>{}).finally(()=>{
+ el('engine').textContent=useModel?'Сначала помощник спросит, чего не хватает. В этом режиме подключена модель.':'Сначала помощник спросит, чего не хватает. Сейчас он работает по правилам, без модели.'
+ begin.disabled=false
+})
+</script>
+</body></html>

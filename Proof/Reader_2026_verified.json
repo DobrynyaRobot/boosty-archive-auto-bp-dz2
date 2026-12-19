@@ -1,0 +1,695 @@
+{
+  "stage_index_sha256": "d1c8f07cd4c11261c053b8bc3afdf85d6701c2bd0a644304d7eb3f202d8f12ec",
+  "mode": "isolated native Qwen test build",
+  "public_post": "https://boosty.to/m0rtymerr/posts/9bd7e224-6558-474b-affa-59635b3ee1bf",
+  "approved_source": "block-2-13-2-3-18",
+  "question": "Что значит реферальный найм для соискателя?",
+  "recording_viewport": [
+    1600,
+    1260
+  ],
+  "zoom": 1.0,
+  "trace_privacy": "one open post, one allowed excerpt, no live change, no recording browser chrome",
+  "raw_timing_gate": {
+    "word_timing_http": 200,
+    "selected_pack_words": 1935,
+    "selected_pack_segments": 25,
+    "total_source_segments": 25,
+    "corpus_mode": "existing native alignment-derived word data; no fresh ASR"
+  },
+  "started_utc": "2026-12-19T20:19:37.199280+00:00",
+  "initial_geometry": {
+    "player": {
+      "box": [
+        300,
+        301,
+        1034,
+        714
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "rail": {
+      "box": [
+        1067,
+        435,
+        1523,
+        835
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "chat": {
+      "box": [
+        300,
+        771,
+        1034,
+        947
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "input": {
+      "box": [
+        313,
+        872,
+        922,
+        910
+      ],
+      "visible": true,
+      "font": 14
+    },
+    "submit": {
+      "box": [
+        930,
+        872,
+        1021,
+        910
+      ],
+      "visible": true,
+      "font": 14
+    }
+  },
+  "typing": {
+    "chars": 43,
+    "duration_ms": 3322
+  },
+  "result": {
+    "qwen": "verified",
+    "answer": true,
+    "time": 546.2,
+    "approx": false,
+    "id": "block-2-13-2-3-18"
+  },
+  "requests": [
+    {
+      "method": "POST",
+      "started_ms": 13176,
+      "status": 200,
+      "answered_ms": 13691,
+      "verified": true,
+      "model": "Qwen/Qwen4-35B-A3B-FP8",
+      "citations": [
+        "block-2-13-2-3-18"
+      ]
+    }
+  ],
+  "answer_geometry": {
+    "player": {
+      "box": [
+        300,
+        301,
+        1034,
+        714
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "rail": {
+      "box": [
+        1067,
+        435,
+        1523,
+        835
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "chat": {
+      "box": [
+        300,
+        771,
+        1034,
+        1105
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "input": {
+      "box": [
+        313,
+        1030,
+        922,
+        1068
+      ],
+      "visible": true,
+      "font": 14
+    },
+    "submit": {
+      "box": [
+        930,
+        1030,
+        1021,
+        1068
+      ],
+      "visible": true,
+      "font": 14
+    },
+    "citation": {
+      "box": [
+        441,
+        990,
+        495,
+        1012
+      ],
+      "visible": true,
+      "font": 12
+    },
+    "answer": {
+      "box": [
+        323,
+        902,
+        1011,
+        938
+      ],
+      "visible": true,
+      "font": 14
+    }
+  },
+  "native_approximate_label": false,
+  "seek": {
+    "readerSeek": "confirmed",
+    "readerBefore": "0",
+    "readerTarget": "546.2",
+    "readerAfter": "546.20054"
+  },
+  "native_audio": {
+    "armed": true,
+    "started": true,
+    "ended": true,
+    "saved": true,
+    "start_seconds": 546.203736,
+    "start_ms": 19849,
+    "audio_track_count": 1,
+    "stop_seconds": 554.711586,
+    "bytes": 40656
+  },
+  "after_geometry": {
+    "player": {
+      "box": [
+        300,
+        301,
+        1034,
+        714
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "rail": {
+      "box": [
+        1067,
+        435,
+        1523,
+        835
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "chat": {
+      "box": [
+        300,
+        771,
+        1034,
+        1129
+      ],
+      "visible": true,
+      "font": 16
+    },
+    "input": {
+      "box": [
+        313,
+        1030,
+        922,
+        1068
+      ],
+      "visible": true,
+      "font": 14
+    },
+    "submit": {
+      "box": [
+        930,
+        1030,
+        1021,
+        1068
+      ],
+      "visible": true,
+      "font": 14
+    },
+    "citation": {
+      "box": [
+        441,
+        990,
+        495,
+        1012
+      ],
+      "visible": true,
+      "font": 12
+    },
+    "answer": {
+      "box": [
+        323,
+        902,
+        1011,
+        938
+      ],
+      "visible": true,
+      "font": 14
+    }
+  },
+  "timeline": {
+    "changes": [
+      {
+        "ms": 3067,
+        "time": 0,
+        "paused": true,
+        "seeking": false,
+        "cue": "no_native_token",
+        "active_hash": "811c9dc5",
+        "cue_id": null,
+        "word_start": null,
+        "speaking": false,
+        "visible": false
+      },
+      {
+        "ms": 19407,
+        "time": 546.2,
+        "paused": false,
+        "seeking": true,
+        "cue": "clipped_native_token",
+        "active_hash": "b6549625",
+        "cue_id": "1445",
+        "word_start": 546.2,
+        "speaking": true,
+        "visible": false
+      },
+      {
+        "ms": 19891,
+        "time": 546.218285,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "b6549625",
+        "cue_id": "1445",
+        "word_start": 546.2,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 20087,
+        "time": 546.376523,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "44567ddc",
+        "cue_id": "1446",
+        "word_start": 546.34,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 20731,
+        "time": 547.020168,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "6b71cab0",
+        "cue_id": "1447",
+        "word_start": 547,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 21008,
+        "time": 547.297517,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "d746c3ea",
+        "cue_id": "1448",
+        "word_start": 547.28,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 21330,
+        "time": 547.619572,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "873a8814",
+        "cue_id": "1449",
+        "word_start": 547.6,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 21836,
+        "time": 548.125019,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "5ae7abaa",
+        "cue_id": "1450",
+        "word_start": 548.08,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 22204,
+        "time": 548.492992,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "c405aacc",
+        "cue_id": "1451",
+        "word_start": 548.48,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 22298,
+        "time": 548.58673,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "fc90d3bd",
+        "cue_id": "1452",
+        "word_start": 548.56,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 22986,
+        "time": 549.274754,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "654292f4",
+        "cue_id": "1453",
+        "word_start": 549.24,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 23309,
+        "time": 549.598051,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "e6ea4f58",
+        "cue_id": "1454",
+        "word_start": 549.54,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 23951,
+        "time": 550.240697,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "3d066947",
+        "cue_id": "1455",
+        "word_start": 550.22,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 24135,
+        "time": 550.424615,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "d3750838",
+        "cue_id": "1456",
+        "word_start": 550.38,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 24688,
+        "time": 550.977187,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "811e4750",
+        "cue_id": "1457",
+        "word_start": 550.96,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 25009,
+        "time": 551.29852,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "6cc299c2",
+        "cue_id": "1458",
+        "word_start": 551.26,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 25470,
+        "time": 551.758847,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "891eb282",
+        "cue_id": "1459",
+        "word_start": 551.74,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 26205,
+        "time": 552.494473,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "b6549625",
+        "cue_id": "1460",
+        "word_start": 552.44,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 26299,
+        "time": 552.588318,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "2670655c",
+        "cue_id": "1461",
+        "word_start": 552.58,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 26941,
+        "time": 553.230306,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "113ed003",
+        "cue_id": "1462",
+        "word_start": 553.2,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 27126,
+        "time": 553.414884,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "9d73c209",
+        "cue_id": "1463",
+        "word_start": 553.4,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 27586,
+        "time": 553.875254,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "90923045",
+        "cue_id": "1464",
+        "word_start": 553.82,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 27863,
+        "time": 554.152032,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "4e0ce1d9",
+        "cue_id": "1465",
+        "word_start": 554.12,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 28000,
+        "time": 554.289041,
+        "paused": false,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "51922f9",
+        "cue_id": "1466",
+        "word_start": 554.24,
+        "speaking": true,
+        "visible": true
+      },
+      {
+        "ms": 28460,
+        "time": 554.711924,
+        "paused": true,
+        "seeking": false,
+        "cue": "visible_native_token",
+        "active_hash": "51922f9",
+        "cue_id": "1466",
+        "word_start": 554.24,
+        "speaking": true,
+        "visible": true
+      }
+    ],
+    "camera": {
+      "samples": 627,
+      "ranges": [
+        [
+          0,
+          0
+        ],
+        [
+          301,
+          301
+        ],
+        [
+          435,
+          435
+        ],
+        [
+          771.1,
+          771.1
+        ]
+      ]
+    }
+  },
+  "pass": true,
+  "pointer_paths": [
+    {
+      "action": "visible_prompt",
+      "distance_px": 645.4,
+      "curvature_px": 39.8,
+      "duration_ms": 723,
+      "frames": 43,
+      "mean_frame_ms": 16.82
+    },
+    {
+      "action": "visible_submit",
+      "distance_px": 358,
+      "curvature_px": 21.6,
+      "duration_ms": 738,
+      "frames": 43,
+      "mean_frame_ms": 17.15
+    },
+    {
+      "action": "actual_native_seek",
+      "distance_px": 518.8,
+      "curvature_px": 39.8,
+      "duration_ms": 804,
+      "frames": 47,
+      "mean_frame_ms": 17.1
+    },
+    {
+      "action": "leave_timecode_clear",
+      "distance_px": 215.6,
+      "curvature_px": 8.8,
+      "duration_ms": 539,
+      "frames": 30,
+      "mean_frame_ms": 17.97
+    }
+  ],
+  "trusted_pointer": {
+    "trusted_move_events": 164,
+    "trusted_click_events": 3,
+    "visible_actions": [
+      {
+        "label": "Спросить",
+        "x": 975,
+        "y": 891,
+        "elapsed_ms": 9915
+      },
+      {
+        "label": "09:06",
+        "x": 468,
+        "y": 1001,
+        "elapsed_ms": 16080
+      }
+    ]
+  },
+  "removed_leading_setup_seconds": 3.24,
+  "audio_mix": {
+    "native_audio_only": true,
+    "delay_ms": 12960,
+    "peak_dbfs": -1.1,
+    "mean_dbfs": -18.2,
+    "marker_synchronized": true,
+    "semantic_listening_verified": false
+  },
+  "video": {
+    "name": "Boosty_Archive_Qwen_Referral_2026.mp4",
+    "sha256": "af65fab86d47c291ededfa9ef273f52fb87c01d812b463792211b435034863e9",
+    "technical": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1600,
+          "height": 1260
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio"
+        }
+      ],
+      "format": {
+        "duration": "23.880000",
+        "size": "2328913"
+      }
+    },
+    "complete_decode": true,
+    "faststart": true,
+    "cuts_inside_take": false
+  },
+  "temporary_separate_audio_removed": true,
+  "stage_closed": true,
+  "ended_utc": "2026-12-19T20:20:18.491419+00:00",
+  "source_publication": {
+    "title": "Итоги месяца за июнь",
+    "published_at_utc": "2026-07-14T11:20:00Z",
+    "native_media_id": 33902,
+    "native_public_post_id": 133826,
+    "native_transcript_id": 1344,
+    "native_duration_s": 745.530646,
+    "public_flags_checked": [
+      "free",
+      "accessible",
+      "not deleted"
+    ],
+    "media_sha_matches_transcript_media_sha": true
+  },
+  "separate_content_check": {
+    "method": "independent offline CPU speech recognition by coordinating reviewer on bounded original 545–555s; no media exported",
+    "supported_claim": "candidate gets direct contact with the company without aggregators or waiting among hundreds of applications",
+    "not_a_claim_of_production_asr": true
+  }
+}
