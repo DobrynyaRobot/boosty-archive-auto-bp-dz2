@@ -2,7 +2,7 @@
 
 [Видео](https://disk.yandex.ru/i/oGP6OSUM-izYgA) сохранено под номером 03.
 Исходное имя «Boosty_Archive_Qwen_Clarification_And_Refusal.mp4» оставлено
-в [журнале прогона](Reader_2026_clarification_verified.json); SHA-256 совпадает.
+в [журнале прогона](Reader_2026_clarification_verified.json).
 Полная длина — 36,88 с; эпизод с отказом можно открыть на **00:34**.
 Источник — тот же открытый пост №133826 «Итоги месяца за июнь» от 14.07.2026.
 
